@@ -258,3 +258,6 @@ __marimo__/
 # CMake build trees
 build/
 build-*/
+
+# Linux binaries packages (packaging/linux/make_linux_release.sh)
+release/
