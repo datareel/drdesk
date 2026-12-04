@@ -26,8 +26,8 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library. If not, see
 <https://www.gnu.org/licenses/>.
   
-Define  a text ctrl which allows to call different wxTextCtrl
-functions interactively.
+Text window with key, text, and mouse event handlers that
+applications can fill in.
 */
 // ----------------------------------------------------------- // 
 #include "drdeskfw/textwin.h"

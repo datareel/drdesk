@@ -26,7 +26,7 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library. If not, see
 <https://www.gnu.org/licenses/>.
 
-wxWindow 2.X application frame work.
+TCP/HTTP protocol spy sample built on the drdeskfw framework library.
 */
 // ----------------------------------------------------------- // 
 #ifndef __WX_APP_FRAMEWORK_HPP__
