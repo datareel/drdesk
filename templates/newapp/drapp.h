@@ -7,6 +7,7 @@
 // Produced By: DataReel Software Development Team 
 // File Creation Date: 10/26/2026
 // Date Last Modified: 10/26/2026
+// Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- // 
 // ---------- Include File Description and Details  ---------- // 
 // ----------------------------------------------------------- // 
