@@ -26,7 +26,7 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library. If not, see
 <https://www.gnu.org/licenses/>.
 
-Multi-threaded echo server sample built on the drdeskfw framework library.
+wxWidgets 3.X application framework: the multi-threaded echo server sample.
 */
 // ----------------------------------------------------------- // 
 #ifndef __WX_APP_FRAMEWORK_HPP__

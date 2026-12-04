@@ -26,8 +26,7 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library. If not, see
 <https://www.gnu.org/licenses/>.
 
-wxWidgets include files this application needs (wxWidgets 3.2
-or later).
+wxWidgets 3.X include files this application needs.
 */
 // ----------------------------------------------------------- //   
 #ifndef __WX_INCS_HPP__

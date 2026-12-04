@@ -26,7 +26,7 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library. If not, see
 <https://www.gnu.org/licenses/>.
 
-TCP/HTTP protocol spy sample built on the drdeskfw framework library.
+wxWidgets 3.X application framework: the TCP/HTTP protocol spy sample.
 */
 // ----------------------------------------------------------- // 
 
