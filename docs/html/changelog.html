@@ -26,13 +26,31 @@ October 2026. Each phase was reviewed on a branch on the DataReel git
 server before it was merged.</p>
 <h2 id="unreleased">Unreleased</h2>
 <ul>
-<li>Name: the framework is now DataReel Desktop (DRDesk), with a wxWidgets
+<li>
+<p>Pre-release review (12/04/2026): GCC and Clang release builds use
+    link time optimization and drop unused code (<code>DRDESK_OPTIMIZE</code>, on by
+    default; MSVC builds unchanged): the programs and libraries are 12 to
+    38 percent smaller. <code>drdeskfw::PostText()</code> batches text from worker
+    threads into one append per batch and keeps a window to about the
+    last million characters: httpspy under 3000 requests went from
+    271 MB and 14 s of CPU to 109 MB and 1 s. echoserv and httpspy run at
+    most 64 client threads and drop idle clients (echoserv after 10
+    minutes, httpspy after 10 seconds). httpspy shows requests that are
+    not UTF-8 or hold control characters (it passed negative bytes to
+    <code>isgraph()</code>, and GTK refused such text). The Secure Browser builds
+    without the WebKitGTK development files again (the launcher needs
+    GIO), and a saved encrypted profile is synced to the disk before it
+    replaces the old one.</p>
+</li>
+<li>
+<p>Name: the framework is now DataReel Desktop (DRDesk), with a wxWidgets
     trademark notice. The repository is <code>drdesk</code>, the framework library
     <code>drdeskfw</code> (namespace <code>drdeskfw</code>, headers <code>drdeskfw/*.h</code>), the CMake
     helper <code>drdesk_add_app()</code>, the options <code>DRDESK_*</code>, the DataReel interface
     target <code>drdesk_datareel</code>, the samples <code>drskel</code> and <code>drsplit</code>, and each
     application's main files <code>drapp.h</code>, <code>drapp.cpp</code> and <code>drapp.rc</code>. Sample
-    icons that no program used were removed.</li>
+    icons that no program used were removed.</p>
+</li>
 <li>HTML documentation set in <code>docs/html</code> (open <code>docs/html/index.html</code>),
     in the DataReel documentation style, written from the Markdown by
     <code>docs/bin/make_html_docs.py</code>: overview, building, the drdeskfw developer

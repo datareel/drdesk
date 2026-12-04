@@ -166,6 +166,11 @@ instead.</p>
 <td>MSVC only: use the static C runtime (/MT) to match a static-runtime wxWidgets build</td>
 </tr>
 <tr>
+<td><code>DRDESK_OPTIMIZE</code></td>
+<td><code>ON</code></td>
+<td>GCC and Clang release builds: link time optimization, and the linker drops unused code and libraries (12 to 38 percent smaller programs). Turn it off to compare or to debug a release build</td>
+</tr>
+<tr>
 <td><code>DRDESK_SHARED_DATAREEL</code></td>
 <td><code>OFF</code></td>
 <td>Build DataReel as a shared library (<code>libdatareel.so.7</code>, <code>datareel.dll</code>) so it can be patched without rebuilding the programs. The secure browser needs it.</td>

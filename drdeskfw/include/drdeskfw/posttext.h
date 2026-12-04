@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 10/26/2026
-// Date Last Modified: 12/03/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ---------- Include file description and details ----------- //
@@ -40,7 +40,9 @@ to a window.
 namespace drdeskfw {
 
 // Append text to a text window from any thread. The text is appended
-// by the main thread when it next processes events. Does nothing if
+// by the main thread when it next processes events; text posted before
+// then is appended with it in one batch. The window keeps about the
+// last million characters: older lines are removed. Does nothing if
 // the window pointer is null.
 void PostText(wxTextCtrl *win, const wxString &text);
 

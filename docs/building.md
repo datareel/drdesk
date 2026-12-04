@@ -138,6 +138,7 @@ instead.
 | `DATAREEL_DIR` | `../datareel` | Path to the DataReel 7.0 or later source tree |
 | `DRDESK_USE_OPENSSL` | `OFF` | Windows: build DataReel with OpenSSL 3 instead of Schannel (Linux always uses OpenSSL) |
 | `DRDESK_STATIC_RUNTIME` | `OFF` | MSVC only: use the static C runtime (/MT) to match a static-runtime wxWidgets build |
+| `DRDESK_OPTIMIZE` | `ON` | GCC and Clang release builds: link time optimization, and the linker drops unused code and libraries (12 to 38 percent smaller programs). Turn it off to compare or to debug a release build |
 | `DRDESK_SHARED_DATAREEL` | `OFF` | Build DataReel as a shared library (`libdatareel.so.7`, `datareel.dll`) so it can be patched without rebuilding the programs. The secure browser needs it. |
 | `DRDESK_BUILD_SBROWSER` | `ON` | Build `sbrowser` (only with `DRDESK_SHARED_DATAREEL=ON` and the wxWidgets webview library) |
 | `CMAKE_BUILD_TYPE` | `Release` | `Debug` defines `__APP_DEBUG_VERSION__` (single configuration generators) |

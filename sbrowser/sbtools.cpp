@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -600,6 +600,15 @@ bool SaveEncryptedProfile(const wxString &id, const wxString &dir,
   }
 #if !defined(__WINDOWS__)
   chmod(tmp.fn_str(), 0600);
+  // 12/04/2026: on the disk before it replaces the saved profile, so a
+  // power loss cannot leave an empty or partial profile in its place
+  {
+    int fd = open(tmp.fn_str(), O_RDONLY | O_CLOEXEC);
+    if(fd >= 0) {
+      fsync(fd);
+      close(fd);
+    }
+  }
 #endif
   // Keep the previous profile until the new one is in place
   wxString bak = enc + ".bak";

@@ -132,6 +132,14 @@ if(UNIX AND NOT APPLE)
     if(NOT SB_WEBKIT_FOUND)
       pkg_check_modules(SB_WEBKIT QUIET webkit2gtk-4.0)
     endif()
+    # 12/04/2026: the launcher's screen lock watch (launcher.cpp) uses
+    # GIO with or without WebKitGTK; without WebKitGTK nothing else
+    # brought its headers, and the build stopped at gio/gio.h
+    pkg_check_modules(SB_GIO QUIET gio-2.0)
+    if(SB_GIO_FOUND)
+      target_include_directories(sbrowser-app PRIVATE ${SB_GIO_INCLUDE_DIRS})
+      target_link_libraries(sbrowser-app PRIVATE ${SB_GIO_LIBRARIES})
+    endif()
   endif()
   if(SB_WEBKIT_FOUND)
     target_compile_definitions(sbrowser-app PRIVATE SB_HAVE_WEBKITGTK)

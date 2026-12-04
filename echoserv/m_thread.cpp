@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team 
 // File Creation Date: 09/20/1999
-// Date Last Modified: 12/03/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- // 
 // ------------- Program Description and Details ------------- // 
@@ -35,6 +35,14 @@ C++ standard library threads.
 // --------------------------------------------------------------
 // Globals variable initialzation
 // --------------------------------------------------------------
+// 12/04/2026: at most kMaxClients client threads run at once (more
+// are closed at once), and a client that sends nothing for
+// kIdleTimeoutSec is disconnected, so idle or many connections cannot
+// hold threads and memory without limit.
+static const int kMaxClients = 64;
+static const int kIdleTimeoutSec = 600;
+static std::atomic<int> active_clients{0};
+
 ServerConfig ServerConfigSruct;
 ServerConfig *servercfg = &ServerConfigSruct;
 // --------------------------------------------------------------
@@ -165,12 +173,18 @@ void ServerThread::AcceptClients()
     // NOTE: Getting client info for statistical purposes only
     PrintMessage("Connecting to client: ", ClientAddress(client).c_str());
 
-    // Create thread per cleint
+    // Create thread per client, unless kMaxClients are running
+    if(active_clients.fetch_add(1) >= kMaxClients) {
+      active_clients--;
+      ReportError("Too many clients: connection closed");
+      continue; // client closes when it goes out of scope
+    }
     try {
       std::thread(&ServerThread::HandleClientRequest, 
 		  std::move(client)).detach();
     }
     catch(const std::system_error &) {
+      active_clients--;
       ReportError("Error starting client request thread");
     }
   }
@@ -179,10 +193,11 @@ void ServerThread::AcceptClients()
 void ServerThread::HandleClientRequest(gxSocket client)
 // Function used to handle a client request.
 {
+  struct Slot { ~Slot() { active_clients--; } } slot; // kMaxClients count
   const int buf_len = 1500; // Receive buffer size
   char echo_buffer[buf_len];
 
-  int bytes_read = client.RecvSome(echo_buffer, buf_len);
+  int bytes_read = client.RecvSome(echo_buffer, buf_len, kIdleTimeoutSec);
   if(bytes_read < 0) {
     CheckSocketError(&client, "Error reading client socket");
     return;
@@ -197,7 +212,7 @@ void ServerThread::HandleClientRequest(gxSocket client)
     }
     
     // Keep receiving data from the client
-    bytes_read = client.RecvSome(echo_buffer, buf_len);
+    bytes_read = client.RecvSome(echo_buffer, buf_len, kIdleTimeoutSec);
     if(bytes_read < 0) {
       CheckSocketError(&client, "Error reading client socket");
       return;
