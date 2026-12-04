@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 09/20/1999
-// Date Last Modified: 12/03/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- // 
 // ------------- Program Description and Details ------------- // 
@@ -55,12 +55,50 @@ std::string ClientAddress(const gxSocket &s)
 // 10/25/2026: The server and client threads must not touch GUI controls
 // directly (wxGTK3 crashes), so text is handed to the main thread with
 // PostToWindow().
+//
+// 12/04/2026: a client that connects and sends nothing is dropped after
+// kRecvTimeoutSec, and at most kMaxClients client threads run at once
+// (more are closed at once), so idle or many connections cannot hold
+// threads and memory without limit. The hex dump is built with a table
+// in one string instead of a Printf() per byte.
+static const int kRecvTimeoutSec = 10;
+static const int kMaxClients = 64;
+static std::atomic<int> active_clients{0};
+
+static void HexDump(const char *data, int len, std::string &out)
+{
+  static const char hex[] = "0123456789ABCDEF";
+  out.reserve(out.size() + (size_t)((len + hxBuffSize - 1) / hxBuffSize) *
+	      (hxBuffSize * 4 + 4));
+  for(int line = 0; line < len; line += hxBuffSize) {
+    int n = len - line < hxBuffSize ? len - line : hxBuffSize;
+    for(int j = 0; j < n; j++) {
+      unsigned char b = (unsigned char)data[line + j];
+      out += hex[b >> 4];
+      out += hex[b & 0x0F];
+      out += ' '; // One space between the bytes
+    }
+    // Keep the text column lined up on a short last line
+    out.append((size_t)(hxBuffSize - n) * 3, ' ');
+    // Separate hex output by one tab and denote comments with a semicolon
+    out += "\t; ";
+    // Filter out any non-printable characters
+    for(int j = 0; j < n; j++) {
+      unsigned char b = (unsigned char)data[line + j];
+      out += (b == ' ' || isgraph(b)) ? (char)b : '.';
+    }
+    out += '\n';
+  }
+}
+
 void HandleClientRequest(gxSocket client)
 // Client thread.
 {
+  struct Slot { ~Slot() { active_clients--; } } slot;
+
   const int rxbuf = 8192;
   char request[rxbuf];
-  int rv = client.RecvSome(request, rxbuf - 1);
+  int rv = client.RecvSome(request, rxbuf - 1, kRecvTimeoutSec);
   if(rv < 0) rv = 0;
   request[rv] = 0; // Null terminate the buffer
   
@@ -74,52 +112,20 @@ void HandleClientRequest(gxSocket client)
   client.Send(test_page, (int)strlen(test_page));
   client.Close();
 
-  int i, j, bytes = 0;
-  char c[hxBuffSize];
-  wxString sbuf;
-  wxString hex_out;
-
-  // *(frame->textWin) << rv << "\n";
-  PostToWindow(false, wxString(request) + "\n");
-
-  // Read the client data and dump it in HEX
-  while(bytes < rv) {
-    for(i = 0; (i < hxBuffSize) && (bytes < rv); i++) {
-      c[i] = request[bytes++];
-    }
-      
-    for(j = 0; j < i; j++) {
-      long xx = (long)c[j];
-
-      // Set fill chars and reset first 24 bits for one byte display
-      sbuf.Printf("%.2X", (xx & 0xFF));
-      hex_out += sbuf;
-      hex_out += " "; // Print one space between the bytes
-    }
-    
-    // Set the line spacing to a minimum of bytes per line
-    for(; j < hxBuffSize; j++) hex_out += "   "; // Insert 3 spaces
-
-    // Separate hex output by one tab and denote comments
-    // with a semicolon.
-    hex_out += "\t"; 
-    hex_out += "; ";
-
-    // Filter out any non-printable characters
-    for(j = 0; j < i; j++) {
-      if(isgraph(c[j])) { // Printable character
-	hex_out += c[j];
-      }
-      else if(c[j] == ' ') { // Space
-	hex_out += " ";
-      }
-      else { // Non-printable character
-	hex_out += ".";
-      }
-    }
-    hex_out += "\n";
+  // The request as text, then the bytes in hex. Control characters
+  // (a NUL included) show as dots, and a request that is not UTF-8 is
+  // read as Latin-1, so the text window always gets valid text.
+  std::string shown(request, (size_t)rv);
+  for(char &ch : shown) {
+    unsigned char b = (unsigned char)ch;
+    if((b < 0x20 && b != '\r' && b != '\n' && b != '\t') || b == 0x7f) ch = '.';
   }
-  PostToWindow(false, hex_out + "\n");
+  wxString text = wxString::FromUTF8(shown.data(), shown.size());
+  if(text.empty() && !shown.empty()) text = wxString(shown.data(), wxConvISO8859_1, shown.size());
+  std::string hex_out;
+  HexDump(request, rv, hex_out);
+  hex_out += '\n';
+  PostToWindow(false, text + "\n" + wxString(hex_out.c_str(), wxConvISO8859_1));
 }
 
 void MainFrame::ServerThread()
@@ -157,11 +163,17 @@ void MainFrame::ServerThread()
 	     wxString::Format("Recieved request from %s remote port %d\n",
 			      ClientAddress(client).c_str(), client.PeerPort()));
     
-    // Start a client thread
+    // Start a client thread, unless kMaxClients are running
+    if(active_clients.fetch_add(1) >= kMaxClients) {
+      active_clients--;
+      PostToWindow(true, wxString::Format("Too many clients (%d): closed\n", kMaxClients));
+      continue; // client closes when it goes out of scope
+    }
     try {
       std::thread(HandleClientRequest, std::move(client)).detach();
     }
     catch(const std::system_error &e) {
+      active_clients--;
       PostToWindow(true, wxString(e.what()) + "\n");
     }
   }

@@ -6,6 +6,21 @@ server before it was merged.
 
 ## Unreleased
 
+- Pre-release review (12/04/2026): GCC and Clang release builds use
+  link time optimization and drop unused code (`DRDESK_OPTIMIZE`, on by
+  default; MSVC builds unchanged): the programs and libraries are 12 to
+  38 percent smaller. `drdeskfw::PostText()` batches text from worker
+  threads into one append per batch and keeps a window to about the
+  last million characters: httpspy under 3000 requests went from
+  271 MB and 14 s of CPU to 109 MB and 1 s. echoserv and httpspy run at
+  most 64 client threads and drop idle clients (echoserv after 10
+  minutes, httpspy after 10 seconds). httpspy shows requests that are
+  not UTF-8 or hold control characters (it passed negative bytes to
+  `isgraph()`, and GTK refused such text). The Secure Browser builds
+  without the WebKitGTK development files again (the launcher needs
+  GIO), and a saved encrypted profile is synced to the disk before it
+  replaces the old one.
+
 - Name: the framework is now DataReel Desktop (DRDesk), with a wxWidgets
   trademark notice. The repository is `drdesk`, the framework library
   `drdeskfw` (namespace `drdeskfw`, headers `drdeskfw/*.h`), the CMake
