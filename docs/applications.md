@@ -15,7 +15,7 @@ through its `drapp.cpp`, and links drdeskfw and DataReel with
 | [httpspy](#httpspy) | `httpspy` | A TCP/HTTP protocol spy with a hex dump of each request |
 | [mdigrid](#mdigrid) | `mdigrid` | MDI documents with grids, CSV files, printing and page setup |
 | [newapp](#newapp-template) | `templates/newapp` | The starting point for a new application |
-| [sbrowser](#datareel-secure-browser) | `sbrowser` | The DataReel Secure Browser prototype |
+| [sbrowser](#datareel-secure-browser) | `sbrowser` | The DataReel Secure Browser |
 
 Every application has File > Exit (Alt+X) and Help > About (Ctrl+A) from
 `drdeskfw::MainFrame` or `drdeskfw::MDIFrame`, a two pane status bar, and the
@@ -119,7 +119,7 @@ builds one step by step.
 
 ## DataReel Secure Browser
 
-`sbrowser` is a prototype locked-down browser for banking, credit card
+`sbrowser` is a locked-down browser for banking, credit card
 and brokerage sites: a launcher with an icon per site, one process and
 engine profile per site, host allow lists, a DataReel TLS check of each
 site's certificate, a CVE check of the web engine, encrypted site data

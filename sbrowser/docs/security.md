@@ -1,6 +1,6 @@
 # DataReel Secure Browser: design, threat model and limits
 
-This is the security design of the prototype in `sbrowser/`. It says
+This is the security design of the DataReel Secure Browser in `sbrowser/`. It says
 what the browser protects against, how, and what it does not protect
 against. Read the limits before relying on it.
 
@@ -213,7 +213,7 @@ computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security > Check Now; the results
 are in Security > Security Status.
 
-## Limits of this prototype
+## Limits
 
 1. **The engine is the security boundary.** The browser removes
    features and checks navigation, but page rendering and JavaScript

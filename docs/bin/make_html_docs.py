@@ -43,11 +43,11 @@ PAGES = [
      'drskel, drsplit, echoserv, httpspy, mdigrid, the newapp template and the DataReel Secure Browser.'),
     ('templates/newapp/README.md', 'newapp.html', 'New app', 'New application template',
      'Start a new application from templates/newapp: the steps, where code goes and MDI applications.'),
-    ('sbrowser/README.md', 'sbrowser.html', 'Secure Browser', 'DataReel Secure Browser (prototype)',
+    ('sbrowser/README.md', 'sbrowser.html', 'Secure Browser', 'DataReel Secure Browser',
      'The locked-down browser for banking and brokerage sites: building, installing, files, site '
      'settings and the password database.'),
     ('sbrowser/docs/security.md', 'sbrowser_security.html', 'Browser security', 'DataReel Secure Browser security design',
-     'The Secure Browser design, threat model, architecture, CVE check and the limits of the prototype.'),
+     'The Secure Browser design, threat model, architecture, CVE check and its limits.'),
     ('CHANGELOG.md', 'changelog.html', 'Changelog', 'Changelog',
      'What changed in each release and phase of DataReel Desktop.'),
 ]

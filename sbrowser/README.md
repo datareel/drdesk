@@ -1,4 +1,4 @@
-# DataReel Secure Browser (prototype)
+# DataReel Secure Browser
 
 A locked-down browser for banking, credit card and brokerage sites,
 built on DataReel 7.5 and wxWidgets 3.2 or later, for Linux and Windows.

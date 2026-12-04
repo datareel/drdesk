@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Secure Browser design, threat model, architecture, CVE check and the limits of the prototype.">
+<meta name="description" content="The Secure Browser design, threat model, architecture, CVE check and its limits.">
 <title>DataReel Secure Browser security design | DataReel</title>
 <link rel="stylesheet" href="css/datareel.css">
 <link rel="icon" href="images/favicon.ico" sizes="any">
@@ -20,8 +20,8 @@
 </header>
 <main class="dr-main">
 <h1>DataReel Secure Browser security design</h1>
-<p class="dr-lead">The Secure Browser design, threat model, architecture, CVE check and the limits of the prototype.</p>
-<p>This is the security design of the prototype in <code>sbrowser/</code>. It says
+<p class="dr-lead">The Secure Browser design, threat model, architecture, CVE check and its limits.</p>
+<p>This is the security design of the DataReel Secure Browser in <code>sbrowser/</code>. It says
 what the browser protects against, how, and what it does not protect
 against. Read the limits before relying on it.</p>
 <h2 id="goal">Goal</h2>
@@ -282,7 +282,7 @@ is typing, and is logged.</p>
 computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security &gt; Check Now; the results
 are in Security &gt; Security Status.</p>
-<h2 id="limits-of-this-prototype">Limits of this prototype</h2>
+<h2 id="limits">Limits</h2>
 <ol>
 <li><strong>The engine is the security boundary.</strong> The browser removes
     features and checks navigation, but page rendering and JavaScript

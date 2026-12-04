@@ -12,7 +12,7 @@ DataReel C/C++ API. Its source repository is `drdesk`.
 | [drdeskfw developer guide](docs/drdeskfw.md) | The framework classes and hooks, grids and printing, threads, server shutdown, and a walkthrough for starting a new application |
 | [Sample applications](docs/applications.md) | drskel, drsplit, echoserv, httpspy, mdigrid, the template and the Secure Browser |
 | [New application template](templates/newapp/README.md) | Starting a new application from `templates/newapp` |
-| [DataReel Secure Browser](sbrowser/README.md) | The secure browser prototype, and its [security design](sbrowser/docs/security.md) |
+| [DataReel Secure Browser](sbrowser/README.md) | The DataReel Secure Browser, and its [security design](sbrowser/docs/security.md) |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 
 The same guides as HTML pages are in `docs/html` (open
@@ -30,7 +30,7 @@ again after a change to the Markdown.
 | `httpspy`          | TCP/HTTP protocol spy (port 2073) with a hex dump of requests |
 | `mdigrid`          | MDI documents with a grid, printing and page setup    |
 | `templates/newapp` | Starting point for a new application (see its README) |
-| `sbrowser`         | DataReel Secure Browser prototype: a locked-down browser for banking and brokerage sites (see its README; needs `DRDESK_SHARED_DATAREEL=ON`) |
+| `sbrowser`         | DataReel Secure Browser: a locked-down browser for banking and brokerage sites (see its README; needs `DRDESK_SHARED_DATAREEL=ON`) |
 | `cmake`            | `datareel.cmake`: builds DataReel for the applications |
 
 `drdeskfw` is a static library (headers in `drdeskfw/include/drdeskfw`, sources
