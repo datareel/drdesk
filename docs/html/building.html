@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- Generated from docs/building.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build the framework and the applications with CMake on Linux and Windows: wxWidgets, DataReel, options and troubleshooting.">
+<title>Building DataReel Desktop (DRDesk) | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html" aria-current="page">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>Building DataReel Desktop (DRDesk)</h1>
+<p class="dr-lead">Build the framework and the applications with CMake on Linux and Windows: wxWidgets, DataReel, options and troubleshooting.</p>
+<p>This guide builds the drdeskfw library, the sample applications and the
+new application template on Linux and Windows. The DataReel Secure
+Browser has extra requirements, listed in <a href="sbrowser.html">its README</a>.</p>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#what-you-need">What you need</a></li>
+<li><a href="#getting-the-sources">Getting the sources</a></li>
+<li><a href="#building-on-linux">Building on Linux</a></li>
+<li><a href="#building-on-windows">Building on Windows</a></li>
+<li><a href="#build-options">Build options</a></li>
+<li><a href="#how-datareel-is-built">How DataReel is built</a></li>
+<li><a href="#checking-the-build">Checking the build</a></li>
+<li><a href="#installing">Installing</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ol>
+<h2 id="what-you-need">What you need</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Item</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wxWidgets</td>
+<td>3.2 or later (3.3.4 is the primary target; Windows builds are tested with 3.2.4)</td>
+</tr>
+<tr>
+<td>DataReel</td>
+<td>7.0 or later source tree (tested with 7.5, the current release, and 7.4)</td>
+</tr>
+<tr>
+<td>CMake</td>
+<td>3.16 or later</td>
+</tr>
+<tr>
+<td>C++ compiler</td>
+<td>C++17: GCC 9 or later, Visual Studio 2022 or 2026</td>
+</tr>
+<tr>
+<td>Linux packages</td>
+<td>GTK 3 and OpenSSL development packages</td>
+</tr>
+</tbody>
+</table>
+<p>echoserv and httpspy use the DataReel 7 <code>gxSocket</code> and C++ standard
+library threads, so DataReel 6.x is not supported. DataReel 7 always
+builds with TLS, so OpenSSL is required on Linux.</p>
+<p>Linux packages:</p>
+<pre><code class="language-sh"># RHEL 8, 9, 10 and compatible (wxGTK from EPEL)
+sudo dnf install gcc-c++ cmake openssl-devel gtk3-devel wxGTK-devel
+# Ubuntu 24.04 and Debian 12
+sudo apt install build-essential cmake libssl-dev libgtk-3-dev libwxgtk3.2-dev
+</code></pre>
+<p>The distribution's wxWidgets 3.2 package works. To use wxWidgets 3.3.4,
+build it from source (below).</p>
+<h2 id="getting-the-sources">Getting the sources</h2>
+<p>CMake looks for DataReel in <code>../datareel</code>, next to this repository, so
+unpack DataReel there or pass <code>-DDATAREEL_DIR=&lt;path&gt;</code>.</p>
+<pre><code class="language-sh">wget https://datareel.com/downloads/datareel/datareel-&lt;version&gt;.tar.gz
+wget https://datareel.com/downloads/datareel/datareel-&lt;version&gt;.tar.gz.sha256sum
+sha256sum -c datareel-&lt;version&gt;.tar.gz.sha256sum
+tar xzf datareel-&lt;version&gt;.tar.gz
+mv datareel-&lt;version&gt; datareel
+git clone git@prod-git:datareel/drdesk drdesk   # DataReel developers; others ask at https://datareel.com/contact.php
+</code></pre>
+<p>The resulting layout:</p>
+<pre><code>work/
+  datareel/          DataReel 7 source tree (version.txt, CMakeLists.txt, include/, src/)
+  drdesk/            this repository (drdesk)
+</code></pre>
+<h2 id="building-on-linux">Building on Linux</h2>
+<pre><code class="language-sh">cd drdesk
+cmake -S . -B build
+cmake --build build -j
+</code></pre>
+<p>wxWidgets is found with <code>wx-config</code>. To use a wxWidgets build that is not
+on the <code>PATH</code>, point CMake at its <code>wx-config</code>:</p>
+<pre><code class="language-sh">cmake -S . -B build -DwxWidgets_CONFIG_EXECUTABLE=$HOME/3plibs/wx-3.3.4/bin/wx-config
+</code></pre>
+<p>To build wxWidgets 3.3.4 from source:</p>
+<pre><code class="language-sh">cd wxWidgets-3.3.4
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/3plibs/wx-3.3.4 \
+  -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF
+cmake --build build -j &amp;&amp; cmake --install build
+</code></pre>
+<p>A shared wxWidgets build needs its library directory on the library path
+when the applications run, for example
+<code>export LD_LIBRARY_PATH=$HOME/3plibs/wx-3.3.4/lib64</code>.</p>
+<p>The applications are in <code>build/&lt;app&gt;/</code> and the template in
+<code>build/templates/newapp/</code>.</p>
+<h2 id="building-on-windows">Building on Windows</h2>
+<p>From a Visual Studio x64 developer command prompt, with wxWidgets built
+using <code>nmake -f makefile.vc BUILD=release</code> (or its CMake build):</p>
+<pre><code class="language-bat">cmake -S . -B build -G &quot;Visual Studio 18 2026&quot; -A x64 -DwxWidgets_ROOT_DIR=E:\3plibs\wxWidgets-3.3.4 -DDATAREEL_DIR=E:\git\datareel
+cmake --build build --config Release
+</code></pre>
+<p>Use <code>-G "Visual Studio 17 2022"</code> with Visual Studio 2022. The CMake that
+comes with Visual Studio works; it is in
+<code>Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin</code>.</p>
+<p>For a static wxWidgets build:</p>
+<ul>
+<li>If wxWidgets was built with the static C runtime (<code>RUNTIME_LIBS=static</code>
+    with nmake, or <code>wxBUILD_USE_STATIC_RUNTIME=ON</code> with CMake), add
+    <code>-DDRDESK_STATIC_RUNTIME=ON</code>. Otherwise the link fails with LNK2038
+    "mismatch detected for 'RuntimeLibrary'".</li>
+<li>Point CMake at the libraries with <code>-DwxWidgets_LIB_DIR=&lt;wx dir&gt;\lib\vc_x64_lib</code>.</li>
+</ul>
+<p>For example, with a static, static runtime wxWidgets 3.2.4:</p>
+<pre><code class="language-bat">cmake -S . -B build -G &quot;Visual Studio 18 2026&quot; -A x64 -DDATAREEL_DIR=..\datareel ^
+  -DwxWidgets_ROOT_DIR=E:\3plibs\wxWidgets64-3.2.4 ^
+  -DwxWidgets_LIB_DIR=E:\3plibs\wxWidgets64-3.2.4\lib\vc_x64_lib ^
+  -DDRDESK_STATIC_RUNTIME=ON
+cmake --build build --config Release
+</code></pre>
+<p>The applications are in <code>build\&lt;app&gt;\Release\</code>. Schannel is the TLS
+backend by default; <code>-DDRDESK_USE_OPENSSL=ON</code> builds DataReel with OpenSSL 3
+instead.</p>
+<h2 id="build-options">Build options</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATAREEL_DIR</code></td>
+<td><code>../datareel</code></td>
+<td>Path to the DataReel 7.0 or later source tree</td>
+</tr>
+<tr>
+<td><code>DRDESK_USE_OPENSSL</code></td>
+<td><code>OFF</code></td>
+<td>Windows: build DataReel with OpenSSL 3 instead of Schannel (Linux always uses OpenSSL)</td>
+</tr>
+<tr>
+<td><code>DRDESK_STATIC_RUNTIME</code></td>
+<td><code>OFF</code></td>
+<td>MSVC only: use the static C runtime (/MT) to match a static-runtime wxWidgets build</td>
+</tr>
+<tr>
+<td><code>DRDESK_SHARED_DATAREEL</code></td>
+<td><code>OFF</code></td>
+<td>Build DataReel as a shared library (<code>libdatareel.so.7</code>, <code>datareel.dll</code>) so it can be patched without rebuilding the programs. The secure browser needs it.</td>
+</tr>
+<tr>
+<td><code>DRDESK_BUILD_SBROWSER</code></td>
+<td><code>ON</code></td>
+<td>Build <code>sbrowser</code> (only with <code>DRDESK_SHARED_DATAREEL=ON</code> and the wxWidgets webview library)</td>
+</tr>
+<tr>
+<td><code>CMAKE_BUILD_TYPE</code></td>
+<td><code>Release</code></td>
+<td><code>Debug</code> defines <code>__APP_DEBUG_VERSION__</code> (single configuration generators)</td>
+</tr>
+<tr>
+<td><code>wxWidgets_CONFIG_EXECUTABLE</code></td>
+<td><code>wx-config</code> on the <code>PATH</code></td>
+<td>Linux: the wxWidgets build to use</td>
+</tr>
+<tr>
+<td><code>wxWidgets_ROOT_DIR</code>, <code>wxWidgets_LIB_DIR</code></td>
+<td></td>
+<td>Windows: the wxWidgets build to use</td>
+</tr>
+</tbody>
+</table>
+<p>CMake is the only build.</p>
+<h2 id="how-datareel-is-built">How DataReel is built</h2>
+<p><code>cmake/datareel.cmake</code> adds the DataReel source tree with
+<code>add_subdirectory()</code>, so DataReel is built by its own <code>CMakeLists.txt</code> and
+linked as <code>DataReel::datareel</code>. It sets DataReel's options for the GUI
+applications:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>DataReel option</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATAREEL_GUI</code></td>
+<td><code>WX</code> (<code>CONSOLE</code> for a shared DataReel on Windows)</td>
+</tr>
+<tr>
+<td><code>DATAREEL_NATIVE_TYPES</code></td>
+<td><code>OFF</code></td>
+</tr>
+<tr>
+<td><code>DATAREEL_64BIT_DATABASE</code></td>
+<td><code>ON</code> on 64-bit builds, <code>OFF</code> on 32-bit builds</td>
+</tr>
+<tr>
+<td><code>DATAREEL_SSL</code></td>
+<td><code>OPENSSL</code> on Linux; <code>SCHANNEL</code> on Windows, or <code>OPENSSL</code> with <code>DRDESK_USE_OPENSSL=ON</code></td>
+</tr>
+</tbody>
+</table>
+<p>The interface target <code>drdesk_datareel</code> adds the application level definitions
+DataReel does not set itself. DataReel's configuration macros are public,
+so the library, drdeskfw and the applications are always compiled with the
+same set.</p>
+<p>An application that keeps DataReel database files must open them with
+the same <code>DATAREEL_64BIT_DATABASE</code> setting that wrote them. Decide it once
+for a project and do not change it afterwards.</p>
+<h2 id="checking-the-build">Checking the build</h2>
+<ul>
+<li><code>build/mdigrid/mdigrid --test &lt;directory&gt;</code> renders a printed sample
+    document to PNG files and exits with status 0, which checks the grid
+    printing without a printer.</li>
+<li>Start echoserv and connect to port 55507, for example with
+    <code>nc localhost 55507</code>: each line you type is echoed back.</li>
+<li>Start httpspy and open <code>http://localhost:2073/</code> in a browser: the
+    request appears in the window as text and as a hex dump.</li>
+<li>The secure browser: <code>build/sbrowser/bin/sbpolicy_test</code>, or
+    <code>cmake --build build --target sbrowser_check</code>.</li>
+</ul>
+<h2 id="installing">Installing</h2>
+<p><code>cmake --install build --prefix &lt;dir&gt;</code> installs each application into
+<code>&lt;dir&gt;/bin</code>. The secure browser installs into <code>&lt;dir&gt;/sbrowser</code> (see its
+README for the ownership it needs).</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Problem</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"DataReel not found in DATAREEL_DIR"</td>
+<td>Unpack DataReel next to this repository as <code>datareel</code>, or pass <code>-DDATAREEL_DIR=&lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>"DataReel 7.0 or later is required"</td>
+<td><code>DATAREEL_DIR</code> points at a DataReel 6.x tree; use DataReel 7</td>
+</tr>
+<tr>
+<td>CMake cannot find wxWidgets on Linux</td>
+<td>Install the wxGTK development package, or pass <code>-DwxWidgets_CONFIG_EXECUTABLE</code></td>
+</tr>
+<tr>
+<td>LNK2038 "mismatch detected for 'RuntimeLibrary'"</td>
+<td>wxWidgets uses the static C runtime: add <code>-DDRDESK_STATIC_RUNTIME=ON</code></td>
+</tr>
+<tr>
+<td>An application does not start: missing <code>libwx_*.so</code></td>
+<td>Put the wxWidgets library directory on <code>LD_LIBRARY_PATH</code></td>
+</tr>
+<tr>
+<td>The secure browser is not built</td>
+<td>Add <code>-DDRDESK_SHARED_DATAREEL=ON</code> and install the wxWidgets webview and WebKitGTK development packages</td>
+</tr>
+<tr>
+<td>"You must define a target platform"</td>
+<td>A file was compiled without the <code>drdesk_datareel</code> target; link it with <code>drdesk_add_app()</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

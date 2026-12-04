@@ -1,0 +1,368 @@
+<!doctype html>
+<!-- Generated from sbrowser/docs/security.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Secure Browser design, threat model, architecture, CVE check and the limits of the prototype.">
+<title>DataReel Secure Browser security design | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>DataReel Secure Browser security design</h1>
+<p class="dr-lead">The Secure Browser design, threat model, architecture, CVE check and the limits of the prototype.</p>
+<p>This is the security design of the prototype in <code>sbrowser/</code>. It says
+what the browser protects against, how, and what it does not protect
+against. Read the limits before relying on it.</p>
+<h2 id="goal">Goal</h2>
+<p>Make online banking, credit card and brokerage sessions harder to
+attack than in a standard browser, by doing much less: one site per
+window and process, only that site's hosts, no extensions, no address
+bar, no saved passwords in the engine, nothing kept by default, and a
+start-up that refuses to run with a changed program or an engine with
+known critical vulnerabilities.</p>
+<h2 id="threat-model">Threat model</h2>
+<p>Protected against:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Threat</th>
+<th>Defense</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phishing links and look-alike hosts</td>
+<td>No address bar; only the site's listed hosts load in the main frame. A link to another host is refused, not followed.</td>
+</tr>
+<tr>
+<td>Malicious or compromised third-party pages in the same session</td>
+<td>One process and one engine profile per site; no shared cookies, storage or cache between sites.</td>
+</tr>
+<tr>
+<td>Malicious browser extensions</td>
+<td>There is no extension support.</td>
+</tr>
+<tr>
+<td>Cookie and session theft from disk</td>
+<td>Cookies are kept in memory only, except in keep-all mode. Kept site data can be encrypted with fcrypt and is unpacked only to RAM.</td>
+</tr>
+<tr>
+<td>Leftover session after walking away</td>
+<td>Idle sign-out, End Session, the RAM profile wiped at close, the clipboard cleared.</td>
+</tr>
+<tr>
+<td>TLS interception by a rogue or corporate CA</td>
+<td>Optional certificate pins, checked by DataReel before the site opens and on the engine's own connection (Linux). Certificate errors are never clickable.</td>
+</tr>
+<tr>
+<td>Downgrade to HTTP, odd ports, credentials in URLs, URL parser tricks</td>
+<td><code>sbpolicy::CheckNavigation</code>: https and port 443 only, no user info, no backslashes, control or non-ASCII bytes, a strict host syntax. Tested in <code>tests/policy_test.cpp</code>.</td>
+</tr>
+<tr>
+<td>Running an engine with known critical bugs</td>
+<td>The offline baseline and the OSV.dev/NVD lookup block sites until the engine is updated.</td>
+</tr>
+<tr>
+<td>A changed program or library, library injection</td>
+<td>The guard checks SHA-256 hashes, ownership and permissions, removes <code>LD_PRELOAD</code>, GTK/GStreamer module paths, WebKit inspector and injected bundle paths, OpenSSL config and <code>SSLKEYLOGFILE</code>, WebView2 browser arguments and others, and on Linux runs the checked file by descriptor (<code>fexecve</code>), so it cannot be swapped between the check and the start. <code>sbrowser-app</code> itself refuses to start with <code>LD_PRELOAD</code>, <code>LD_AUDIT</code> or <code>LD_LIBRARY_PATH</code> set.</td>
+</tr>
+<tr>
+<td>Screen recording malware (Windows)</td>
+<td><code>SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)</code>.</td>
+</tr>
+<tr>
+<td>Secrets exposed through tools</td>
+<td>fcrypt, fdecrypt and epdb_auth_tool are run without a shell, from fixed folders, with passwords only on standard input. They are only run from <code>/usr/bin</code> (the file and every folder above it owned by root and writable only by root) or the DataReel folders in Program Files, so no program a user account can write receives a password.</td>
+</tr>
+</tbody>
+</table>
+<p>Not protected against:</p>
+<ul>
+<li>Malware running as the same user or as an administrator. It can read
+    the process memory, the RAM profile, the keyboard and the screen
+    (Linux), and change the program before it is installed root-owned.</li>
+<li>A compromised bank site. Its own pages are trusted.</li>
+<li>Bugs in the web engine that have no fix yet, or that the CVE sources
+    do not list yet.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<pre><code>sbrowser (guard, static C++ runtime)
+  checks sbrowser.manifest, ownership, permissions; cleans the environment
+  └─ fexecve / CreateProcess ─&gt; sbrowser-app (launcher)
+        libsbpolicy.so  (navigation rules, TLS check, CVE check, packing, audit log)
+        libdatareel.so.7 (gxSSL TLS, gxsHTTPClient, gxConfig, LogFile)
+        ├─ runs fdecrypt/fcrypt (encrypted profiles), epdb_auth_tool (passwords)
+        └─ wxExecute ─&gt; sbrowser-app --site &lt;id&gt;  (one per open site)
+              wxWebView + native engine hardening (engine.cpp)
+              WebKitGTK network and web processes (bubblewrap sandbox)
+              / WebView2 browser and renderer processes
+</code></pre>
+<p>Start of a site, in order:</p>
+<ol>
+<li>The launcher refuses if the CVE check found the engine below the
+    baseline or with a CVE at or above <code>block_cvss</code>.</li>
+<li>It makes a RAM folder (<code>/dev/shm/sbrowser-&lt;uid&gt;/&lt;id&gt;.&lt;random&gt;</code>, mode
+    700; a folder of the same name owned by someone else stops the
+    browser) or uses the kept profile folder. If the site's data is
+    encrypted or its sign-in is saved, it asks for the master password
+    (unless it is kept, see below) and reads the site's record from the
+    password database with <code>epdb_auth_tool</code>. For encrypted data it runs
+    <code>fdecrypt</code> with the record's data key into a pack file in the RAM
+    folder and unpacks it (every path checked).</li>
+<li>It starts the site process with a cleaned environment and the
+    profile folder, and writes the user name and password, if saved, to
+    the site process's standard input, which is then closed (<code>XDG_DATA_HOME</code> and <code>XDG_CACHE_HOME</code> on Linux,
+    <code>WEBVIEW2_USER_DATA_FOLDER</code> on Windows).</li>
+<li>The site process creates the web view without loading anything,
+    hardens the engine, and (by default) runs the DataReel TLS check in
+    a thread. Only when both are done does it load the start page.</li>
+<li>Every navigation is checked: main frame (wxWebView's navigating
+    event and, on Linux, the main document's response), frames and
+    redirects (the engine's policy events), and new windows (refused, or
+    opened in the same window when allowed).</li>
+<li>At close: cookies deleted in keep-site-data mode, the clipboard
+    cleared, the process ends. The launcher packs and encrypts the
+    profile (keeping the previous one as <code>.bak</code> until the new one is in
+    place), then overwrites and removes the RAM folder. Folders left by
+    a crash are removed the next time the launcher starts.</li>
+</ol>
+<h2 id="kept-open-sites">Kept-open sites</h2>
+<p><code>keep_open</code> turns the idle sign-out off for one site, at the user's
+choice in its settings; the default is off and every other site keeps
+its idle sign-out. The timed reload (<code>reload_minutes</code>) never resends a
+form (it loads the current URL with a GET), runs only on the site's
+allowed hosts after the TLS and pin checks passed, waits while the user
+is typing, and is logged.</p>
+<h2 id="smart-card-certificate-sign-in">Smart card certificate sign-in</h2>
+<ul>
+<li>Off for every site unless <code>allow_client_cert</code> is set; a request from
+    a host that is not the site's own is refused either way, and logged.</li>
+<li>Linux: certificates are listed only from PKCS#11 modules whose file
+    and folders are owned by root and writable only by root (the system
+    trust module is skipped). The engine gets PKCS#11 URIs; the key stays
+    on the card. The PIN is typed by the person each time it is sent, is
+    never sent twice on its own, needs a confirmation on the card's last
+    try, and is wiped when sent or after 60 seconds. Neither the PIN nor
+    the certificate's names are written to the audit log.</li>
+<li>Windows: WebView2 offers only certificates the server accepts;
+    Windows' own smart card dialog takes the PIN.</li>
+<li>Tested with a SoftHSM2 software token and a server that requires a
+    client certificate (right PIN, a wrong PIN asked again, a slow choice
+    and PIN, the setting off). Not yet tested with a real card.</li>
+</ul>
+<h2 id="security-keys-and-passkeys-webauthn-bridge-linux">Security keys and passkeys (WebAuthn bridge, Linux)</h2>
+<ul>
+<li>Off for every site unless <code>allow_security_key</code> is set; then a script
+    is added to the top frame only, before the page's scripts. It gives
+    the page <code>navigator.credentials</code> and sends requests with a random
+    token made for the window, which frames from other sites never get.
+    A request without the token is refused and logged.</li>
+<li>The origin is the engine's address for the window, which must be
+    https on one of the site's main hosts with the DataReel TLS check and
+    the pin passed. The relying party ID must be that host or a parent
+    domain that is not a public suffix (libpsl). The client data, and the
+    hash the key signs, are made by the browser.</li>
+<li>The key is reached with libfido2; its private keys never leave it.
+    Every request needs a touch. The key's PIN is typed by the person,
+    sent once, and wiped; a wrong PIN is asked for again with the tries
+    left, and the last try needs a confirmation. One request at a time.</li>
+<li>Attestation is "none" with the AAGUID set to zeros. The AppID
+    extension is used only for an https AppID on the same registrable
+    domain, or Google's own gstatic list for google.com.</li>
+<li>Tested end to end with a software key in a test build
+    (<code>-DSBROWSER_SOFT_FIDO=ON</code>, never shipped) against a WebAuthn server
+    (python-fido2): registration and sign-in verified, a second
+    registration refused, a request without the token refused, a foreign
+    relying party refused, and no WebAuthn with the setting off. 1.3.2
+    signed in to Google with a real YubiKey on RHEL 10 (12/03/2026).</li>
+</ul>
+<h2 id="the-password-database">The password database</h2>
+<ul>
+<li>One EPDB database for all sites (<code>sbrowser.ehd</code> in
+    <code>~/.encrypted_password_database/docs</code>, folder mode 700; 1.4 copies
+    it once from the old <code>vault/</code> folder under a shared lock that keeps
+    EPDB writers out, files mode 600, sizes checked, old files kept), one master password. Each site record holds the user name, the
+    password and a random 64 character data key that is the fcrypt
+    password of the site's kept data. The site files hold no secret, only
+    <code>vault_login = 1</code>.</li>
+<li>Every secret goes to <code>epdb_auth_tool</code> on standard input
+    (<code>--password-fd=0</code>) and record values on file descriptor 3
+    (<code>--record-fd=3</code>, Linux) or a mode 600 file in the RAM folder that is
+    overwritten and removed (Windows). Nothing is on a command line, in
+    the environment or in a disk file.</li>
+<li>The master password is held only by the launcher: by default only
+    while one site opens; with <code>vault_unlock_minutes</code> until that many
+    minutes pass with no site opened, Lock Password Database, or exit;
+    with <code>vault_unlock_minutes = -1</code> until Lock Password Database or
+    exit. In every mode it is forgotten when the screen locks (D-Bus
+    ScreenSaver ActiveChanged and logind Session.Lock on Linux, which any
+    local program could send but which only make it forget early;
+    WTS_SESSION_LOCK on Windows).
+    Strings that held it are overwritten.</li>
+<li>Automatic fill (1.4, Linux): a script in WebKitGTK's isolated
+    "sbrowser" world, in every frame, asks the site process for the user
+    name and password with a message that has a reply. The page cannot
+    reach that world, and the host it reports is the frame's own
+    <code>location.hostname</code>. The site process answers only when the site has
+    <code>auto_fill</code> and a saved login, the page passed the DataReel TLS check
+    and the pins, the frame's host is one of the site's own allowed hosts
+    (not a <code>frame_hosts</code> host), and the window shows an allowed https
+    page. Only empty, visible fields are filled, a plain text field only
+    next to a password field, at most 20 times a page, and nothing is
+    submitted.</li>
+<li>Site links (1.4) are checked against the site's allowed hosts when
+    saved, when the site file is read (a link that no longer passes is
+    dropped) and when chosen; the navigation is checked again as any
+    other. The launcher asks an open site to go to a link by writing
+    only the link's number to a mode 600 file in that site's own profile
+    folder; the site process reads at most 16 bytes and looks the number
+    up in its own profile.</li>
+<li>Backups (1.4) are one fcrypt file (AES-256, PBKDF2) with a backup
+    password typed twice, at least 12 characters, given to fcrypt on
+    standard input. The pack is made in the RAM folder, overwritten and
+    removed; the password database and the kept site data inside it are
+    also encrypted on their own. The password database is copied under
+    EPDB's shared lock (no writer), and a restore needs EPDB's exclusive
+    lock. A restore checks every site file before it changes anything,
+    unpacks only names inside its folder (UnpackFolder), moves the files
+    it replaces aside instead of deleting them, and leaves out the other
+    system's engine data.</li>
+<li>Add Launcher Icon for This Page writes a new site file only from a
+    page that passed the same checks, drops the query and fragment of
+    the address, never copies the sign-in, and is refused when
+    <code>lock_sites</code> is set.</li>
+<li>The site process gets only its own user name and password, reads
+    them from standard input at start, and overwrites them when the
+    window closes. Sign In fills them only on an allowed https host,
+    through the engine's script API (not <code>eval</code>, so the page's Content
+    Security Policy is not weakened and does not block it).</li>
+<li>A wrong master password is reported and not retried. EPDB's own
+    safeguards (self-destruct, the writer lock, the access log) apply as
+    set in the database.</li>
+</ul>
+<h2 id="the-vulnerability-cve-check">The vulnerability (CVE) check</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Source</th>
+<th>Used for</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>baseline.cfg</code></td>
+<td>every component, offline</td>
+<td>Works without a network; the administrator raises minimums after security releases.</td>
+</tr>
+<tr>
+<td>OSV.dev, by distribution package (<code>Ubuntu:24.04:LTS</code>, <code>Debian:12</code>, AlmaLinux, Rocky)</td>
+<td>Linux libraries from packages</td>
+<td>Distributions backport fixes without changing the upstream version; the package version is what tells whether a fix is in.</td>
+</tr>
+<tr>
+<td>NVD, by CPE name and version</td>
+<td>Windows, RHEL, hand-built libraries, other distributions</td>
+<td>No package information. Only CVEs whose configuration lists the component itself as vulnerable for that version are kept (the NVD also returns CVEs where it is only the platform another product ran on). Can still list CVEs a vendor has already backported.</td>
+</tr>
+</tbody>
+</table>
+<p>Only component names and versions are sent. The CVSS v3 base score is
+computed from the vector string when a score is not given. The check
+runs in a thread at start-up and from Security &gt; Check Now; the results
+are in Security &gt; Security Status.</p>
+<h2 id="limits-of-this-prototype">Limits of this prototype</h2>
+<ol>
+<li><strong>The engine is the security boundary.</strong> The browser removes
+    features and checks navigation, but page rendering and JavaScript
+    run in WebKitGTK or WebView2. Keep them updated; the CVE check helps
+    but depends on the sources listing the bugs.</li>
+<li><strong>Subresources are not filtered by the host list.</strong> Scripts, images,
+    XHR and fetch requests to other hosts load (banks use CDNs and fraud
+    check services). Only documents (main frame and frames) are checked.
+    A content blocking rule list (WebKit content filters, WebView2
+    <code>WebResourceRequested</code>) is the next step.</li>
+<li><strong>On Linux, a main frame navigation to a frame-only host is refused
+    when its response arrives</strong>, not before the request is sent, because
+    WebKitGTK does not tell which frame a navigation is for.</li>
+<li><strong>Engine certificate pins are checked when the page commits</strong> (Linux),
+    after the first response has arrived but before the page is used. On
+    Windows only the DataReel check uses the pins; WebView2 does not give
+    the server certificate of a successful connection.</li>
+<li><strong>Pins are leaf certificate fingerprints.</strong> They fail when the site
+    renews its certificate (every few months for most sites). Check the
+    new certificate before adding it.</li>
+<li><strong>The DataReel TLS check connects directly.</strong> It does not use an
+    HTTP proxy, so on networks that only allow proxied traffic, turn
+    <code>tls_precheck</code> off for the site (the engine still checks the
+    certificate) or add the proxy's CA as <code>ca_file</code> if the proxy
+    inspects TLS. The online CVE lookups also need a direct connection.</li>
+<li><strong>No screen capture blocking on Linux.</strong> X11 lets any program read the
+    screen; Wayland compositors limit this.</li>
+<li><strong>The manifest protects against changes by other users, not by the
+    owner.</strong> An attacker who can write the program folder can write the
+    manifest too. Install root-owned (or under Program Files), and sign
+    the Windows executables.</li>
+<li><strong>On Windows the "RAM" profile is a temp folder</strong> on disk, wiped at
+    close; Windows has no RAM file system for user programs. Use
+    BitLocker.</li>
+<li><strong>The idle timer on Windows uses the session's idle time</strong> (any input
+    in any program resets it), because WebView2 input does not pass
+    through the browser's own event loop.</li>
+<li><strong>Windows has not been built or run yet.</strong> The WebView2, Schannel
+    and <code>CreateProcess</code> code paths need testing on Windows 11 with
+    Visual Studio 2022 and the WebView2 SDK.</li>
+<li><strong>The DataReel version in the CVE check is the version the browser
+    was built with</strong>; DataReel has no run-time version call. Rebuild or
+    replace the shared library and its manifest line together.</li>
+<li><strong>The guard itself is a normal dynamic program on Linux</strong>: a process
+    that can set the user's environment for it can also run its own
+    code as that user, so this is not a new exposure.</li>
+</ol>
+<h2 id="tested-linux-2026-11-30">Tested (Linux, 2026-11-30)</h2>
+<p>Ubuntu 24.04, GCC 13, wxWidgets 3.2.4, WebKitGTK 2.52.6, OpenSSL 3.0.13,
+DataReel 7.5, under Xvfb:</p>
+<ul>
+<li><code>sbpolicy_test</code>: 126 checks, 0 failed.</li>
+<li>Build: 0 warnings in <code>sbrowser/</code>; full RELRO, PIE, non-executable
+    stack, <code>RPATH=$ORIGIN</code>.</li>
+<li>Guard: refuses a changed library, a changed manifest, a group-writable
+    program and a program replaced by a symbolic link to another folder.</li>
+<li>Launcher: site tiles, the offline baseline check, a clear notice when
+    the online lookups cannot reach their servers.</li>
+<li>Site window: the DataReel TLS check failing closed (nothing loads);
+    an engine certificate problem closing the page; a real site loading
+    in the WebKit sandbox; a link to another host refused and logged;
+    the idle warning at one minute, cleared by input inside the page, and
+    the sign-out at the limit; the RAM profile removed after End Session
+    and after the idle sign-out.</li>
+<li>Password database with EPDB 2026.108 (<code>/usr/bin</code>): made from the
+    site open prompt, a data key made and stored, site data encrypted
+    with it, the user name and password saved from the Sign-in tab, a
+    wrong master password refused, Sign In filling GitHub's sign-in page
+    (which has a Content Security Policy without <code>unsafe-eval</code>), the
+    master password kept for 5 minutes and then asked again after Lock,
+    and Remove deleting the site's record.</li>
+<li>Encrypted profile with fcrypt 2026.110 (built from source with
+    OpenSSL 3.5): saved at close (<code>profiles/webull.profile.enc</code>, mode 600,
+    engine cache left out), a wrong password refused by fdecrypt (exit 2)
+    with nothing left in RAM, the right password unpacking it to
+    <code>/dev/shm</code> and saving it again at close.</li>
+<li>The other applications still build with <code>DRDESK_SHARED_DATAREEL=OFF</code>
+    (the browser is skipped with a message).</li>
+</ul>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

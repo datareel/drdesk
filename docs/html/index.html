@@ -1,0 +1,210 @@
+<!doctype html>
+<!-- Generated from README.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The DataReel Desktop framework library (drdeskfw), sample applications and the new application template, for Windows and Linux.">
+<title>DataReel Desktop (DRDesk) | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html" aria-current="page">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>DataReel Desktop (DRDesk)</h1>
+<p>DataReel Desktop (DRDesk) is a GUI application framework and a set of
+sample applications for Windows and Linux, based on wxWidgets and the
+DataReel C/C++ API. Its source repository is <code>drdesk</code>.</p>
+<h2 id="documentation">Documentation</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Guide</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="building.html">Building</a></td>
+<td>Requirements, building on Linux and Windows, build options, how DataReel is built, troubleshooting</td>
+</tr>
+<tr>
+<td><a href="drdeskfw.html">drdeskfw developer guide</a></td>
+<td>The framework classes and hooks, grids and printing, threads, server shutdown, and a walkthrough for starting a new application</td>
+</tr>
+<tr>
+<td><a href="applications.html">Sample applications</a></td>
+<td>drskel, drsplit, echoserv, httpspy, mdigrid, the template and the Secure Browser</td>
+</tr>
+<tr>
+<td><a href="newapp.html">New application template</a></td>
+<td>Starting a new application from <code>templates/newapp</code></td>
+</tr>
+<tr>
+<td><a href="sbrowser.html">DataReel Secure Browser</a></td>
+<td>The secure browser prototype, and its <a href="sbrowser_security.html">security design</a></td>
+</tr>
+<tr>
+<td><a href="changelog.html">Changelog</a></td>
+<td>What changed in each release</td>
+</tr>
+</tbody>
+</table>
+<p>The same guides as HTML pages are in <code>docs/html</code> (open
+<code>docs/html/index.html</code>); <code>python3 docs/bin/make_html_docs.py</code> writes them
+again after a change to the Markdown.</p>
+<h2 id="layout">Layout</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Directory</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>drdeskfw</code></td>
+<td>Framework library shared by the applications</td>
+</tr>
+<tr>
+<td><code>drskel</code></td>
+<td>Minimal frame, menu, status bar and splash screen</td>
+</tr>
+<tr>
+<td><code>drsplit</code></td>
+<td>Splitter window sample</td>
+</tr>
+<tr>
+<td><code>echoserv</code></td>
+<td>Multi-threaded echo server (port 55507) with a log window</td>
+</tr>
+<tr>
+<td><code>httpspy</code></td>
+<td>TCP/HTTP protocol spy (port 2073) with a hex dump of requests</td>
+</tr>
+<tr>
+<td><code>mdigrid</code></td>
+<td>MDI documents with a grid, printing and page setup</td>
+</tr>
+<tr>
+<td><code>templates/newapp</code></td>
+<td>Starting point for a new application (see its README)</td>
+</tr>
+<tr>
+<td><code>sbrowser</code></td>
+<td>DataReel Secure Browser prototype: a locked-down browser for banking and brokerage sites (see its README; needs <code>DRDESK_SHARED_DATAREEL=ON</code>)</td>
+</tr>
+<tr>
+<td><code>cmake</code></td>
+<td><code>datareel.cmake</code>: builds DataReel for the applications</td>
+</tr>
+</tbody>
+</table>
+<p><code>drdeskfw</code> is a static library (headers in <code>drdeskfw/include/drdeskfw</code>, sources
+in <code>drdeskfw/src</code>) with the code every application used to carry a copy of:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Class or function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>drdeskfw::ProgramConfig</code></td>
+<td>Program name, version, config and log file names, frame size. Applications derive their own class to set them and add fields.</td>
+</tr>
+<tr>
+<td><code>drdeskfw::App</code></td>
+<td><code>wxApp</code> that creates the config, shows the optional splash screen and creates the main frame</td>
+</tr>
+<tr>
+<td><code>drdeskfw::MainFrame</code></td>
+<td><code>wxFrame</code> with File &gt; Exit, Help &gt; About and a two pane status bar</td>
+</tr>
+<tr>
+<td><code>drdeskfw::TextWindow</code></td>
+<td>Text control with key, text and mouse event handlers</td>
+</tr>
+<tr>
+<td><code>drdeskfw::PostText()</code></td>
+<td>Appends text to a window from a worker thread through the main thread</td>
+</tr>
+<tr>
+<td><code>drdeskfw::MDIFrame</code></td>
+<td><code>wxMDIParentFrame</code> version of <code>MainFrame</code> with a status window, toolbar hook, and View and Print menus for the active document's grid</td>
+</tr>
+<tr>
+<td><code>drdeskfw::DocFrame</code></td>
+<td>MDI document window holding a grid and its print settings</td>
+</tr>
+<tr>
+<td><code>drdeskfw::GridWindow</code></td>
+<td><code>wxGrid</code> with colors, fonts, alternate row ("skip line") colors and web link cells (<code>GridStyle</code>)</td>
+</tr>
+<tr>
+<td><code>drdeskfw::GridPrintout</code></td>
+<td>Prints a grid with a page header, column labels and page numbers; <code>PrintGrid()</code>, <code>PreviewGrid()</code> and <code>PrinterSetup()</code></td>
+</tr>
+<tr>
+<td><code>drdeskfw::PageSetupDialog</code></td>
+<td>Paper, margins, fonts, header and footer, and the columns to print</td>
+</tr>
+<tr>
+<td><code>drdeskfw::StatusFrame</code></td>
+<td>Floating status window</td>
+</tr>
+<tr>
+<td><code>drdeskfw::StatusPanel</code></td>
+<td>Progress dialog with a gauge, messages and Close</td>
+</tr>
+<tr>
+<td><code>drdeskfw::LaunchURL()</code></td>
+<td>Opens web links (after asking) and documents (<code>StartDocument()</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Applications derive from <code>drdeskfw::App</code> and <code>drdeskfw::MainFrame</code> (or
+<code>drdeskfw::MDIFrame</code>) and override their virtual hooks
+(<code>CreateProgramConfig()</code>, <code>CreateMainFrame()</code>, <code>GetAppIcons()</code>,
+<code>AddMenus()</code>, <code>CreateFrameWindows()</code>, <code>OnCloseFrame()</code> and others).
+<a href="drdeskfw.html">docs/drdeskfw.md</a> describes them all. Each application
+keeps its own code in its directory, compiled through its <code>drapp.cpp</code>,
+and links the library with <code>drdesk_add_app()</code>.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>wxWidgets 3.2 or later (3.3.4 is the primary target; Windows builds are
+    tested with 3.2.4)</li>
+<li>DataReel 7.0 or later source tree (tested with 7.5, the current stable
+    release; also tested with 7.4): release tarballs at <a href="https://datareel.com/downloads/datareel/">https://datareel.com/downloads/datareel/</a>.
+    DataReel 6.x is not supported.</li>
+<li>CMake 3.16 or later and a C++17 compiler (GCC 9 or later, Visual Studio
+    2022 or 2026)</li>
+<li>Linux: the GTK 3 and OpenSSL development packages</li>
+</ul>
+<h2 id="quick-start-linux">Quick start (Linux)</h2>
+<p>With DataReel unpacked in <code>../datareel</code>, next to this repository:</p>
+<pre><code class="language-sh">cmake -S . -B build
+cmake --build build -j
+</code></pre>
+<p>The applications are in <code>build/&lt;app&gt;/</code>. <a href="building.html">Building</a> has
+the Windows steps, the build options, how DataReel is built for the
+applications, and troubleshooting.</p>
+<h2 id="license">License</h2>
+<p>GNU Lesser General Public License version 3 or later, the same license
+as DataReel 7.4 and 7.5. See <code>LICENSE</code>.</p>
+<p>Copyright (c) 2001-2026 DataReel Software Development.</p>
+<h2 id="trademarks">Trademarks</h2>
+<p>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</p>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

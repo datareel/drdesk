@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Links and Launcher Icons for a Page - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Site Links and Launcher Icons for a Page</h1>
+<article class="dr2-doc">
+<p>Some sites have several parts: Google has Gmail, Drive, Calendar and Chat. Every launcher icon is its own site with its own session, so an icon for each part would make you sign in (and touch your security key) once per icon. Use <b>links</b> instead: one site, one sign-in, and a menu of its pages.</p>
+<h2>Using links</h2>
+<ul>
+<li>In the site window: the <b>Links</b> menu, or the Links button on the toolbar. The page opens in the same window and session.</li>
+<li>In the launcher: right click the site's icon &gt; Links. If the site is open, its window goes to the link; if it is closed, it opens at the link.</li>
+</ul>
+<h2>Adding links</h2>
+<ul>
+<li>Go to the page, then Links &gt; Add This Page to the Site's Links (or right click the address). Give it a name.</li>
+<li>Or type them on the site's Links tab, one per line: <code>Drive | https://drive.google.com/</code></li>
+<li>Every link must be an https page on one of the site's allowed hosts. For Google, allow <code>*.google.com</code> and <code>accounts.google.com</code>.</li>
+<li>A site can have up to 30 links. A link whose host is later removed from the allowed hosts is dropped.</li>
+<li>The part of an address after "?" or "#" is not kept when a page is added, so no session information is saved in the site file.</li>
+</ul>
+<h2>A launcher icon for a page</h2>
+<p>When you do want a separate icon (and a separate session), right click the address &gt; Add Launcher Icon for This Page, and choose <b>In All Sites</b>, the site's own folder, or <b>In a New Folder</b>. The new icon has a copy of the site's settings and starts at that page. Its sign-in is not copied: save the user name and password on its Sign-in tab. The launcher shows the new icon within a few seconds.</p>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

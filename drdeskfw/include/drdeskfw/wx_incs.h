@@ -1,0 +1,55 @@
+// ------------------------------- //
+// -------- Start of File -------- //
+// ------------------------------- //
+// ----------------------------------------------------------- //
+// C++ Header File Name: wx_incs.h
+// Compiler Used: MSVC, BCC32, GCC, HPUX aCC, SOLARIS CC
+// Produced By: DataReel Software Development Team
+// File Creation Date: 03/30/1999
+// Date Last Modified: 10/26/2026
+// ----------------------------------------------------------- //
+// ---------- Include File Description and Details  ---------- //
+// ----------------------------------------------------------- //
+/*
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 3 of the License, or (at your option) any later version.
+
+This library is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public
+License along with this library. If not, see
+<https://www.gnu.org/licenses/>.
+
+wxWidgets include files used by the drdeskfw GUI library and the
+applications built on it.
+*/
+// ----------------------------------------------------------- //
+#ifndef __DRDESKFW_WX_INCS_HPP__
+#define __DRDESKFW_WX_INCS_HPP__
+
+// --------------------------------------------------------------
+// wxWidgets 3.x Headers
+// --------------------------------------------------------------
+// For compilers that support precompilation, includes "wx/wx.h".
+#include "wx/wxprec.h"
+
+// Standard wxWidgets headers for all platforms
+#ifndef WX_PRECOMP
+    #include "wx/wx.h"
+#endif
+
+#include <wx/splash.h>
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+// --------------------------------------------------------------
+
+#endif  // __DRDESKFW_WX_INCS_HPP__
+// ----------------------------------------------------------- //
+// ------------------------------- //
+// --------- End of File --------- //
+// ------------------------------- //

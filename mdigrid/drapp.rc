@@ -1,0 +1,2 @@
+drapp ICON "icons/drapp.ico"
+#include "wx/msw/wx.rc"

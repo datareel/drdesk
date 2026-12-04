@@ -1,0 +1,717 @@
+<!doctype html>
+<!-- Generated from docs/drdeskfw.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The drdeskfw classes, the application lifecycle and its hooks, grids and printing, threads, server shutdown and a walkthrough for a new application.">
+<title>drdeskfw developer guide | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html" aria-current="page">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>drdeskfw developer guide</h1>
+<p class="dr-lead">The drdeskfw classes, the application lifecycle and its hooks, grids and printing, threads, server shutdown and a walkthrough for a new application.</p>
+<p>drdeskfw is the DataReel Desktop (DRDesk) application framework library, based
+on wxWidgets. It holds
+the code that every GUI application in this repository shares: the
+application class, the program configuration, the main frame, MDI
+documents with grids, grid printing, status windows and a thread safe way
+to write text to a window. Applications derive from its classes and
+override virtual hooks; they do not copy framework code.</p>
+<ul>
+<li>Headers: <code>drdeskfw/include/drdeskfw/</code> (include <code>"drdeskfw/drdeskfw.h"</code> for all of them)</li>
+<li>Sources: <code>drdeskfw/src/</code></li>
+<li>CMake target: <code>drdeskfw</code> (static), linked by every application through
+    <code>drdesk_add_app()</code>, which also links DataReel (<code>drdesk_datareel</code>) and wxWidgets</li>
+<li>Namespace: <code>drdeskfw</code></li>
+<li>Requirements: wxWidgets 3.2 or later (3.3.4 is the primary target),
+    DataReel 7.0 or later, C++17</li>
+</ul>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#classes-at-a-glance">Classes at a glance</a></li>
+<li><a href="#the-application-lifecycle">The application lifecycle</a></li>
+<li><a href="#app">App</a></li>
+<li><a href="#programconfig">ProgramConfig</a></li>
+<li><a href="#mainframe-and-mdiframe">MainFrame and MDIFrame</a></li>
+<li><a href="#docframe">DocFrame</a></li>
+<li><a href="#gridwindow-and-gridstyle">GridWindow and GridStyle</a></li>
+<li><a href="#printing-printsettings-gridprintout-and-pagesetupdialog">Printing: PrintSettings, GridPrintout and PageSetupDialog</a></li>
+<li><a href="#statusframe-and-statuspanel">StatusFrame and StatusPanel</a></li>
+<li><a href="#textwindow">TextWindow</a></li>
+<li><a href="#threads-and-posttext">Threads and PostText()</a></li>
+<li><a href="#server-threads-and-shutdown">Server threads and shutdown</a></li>
+<li><a href="#startdocument-and-launchurl">StartDocument() and LaunchURL()</a></li>
+<li><a href="#menu-and-control-ids">Menu and control IDs</a></li>
+<li><a href="#walkthrough-a-new-application-from-templatesnewapp">Walkthrough: a new application from templates/newapp</a></li>
+</ol>
+<h2 id="classes-at-a-glance">Classes at a glance</h2>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Header</th>
+<th>Class or function</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>winapp.h</code></td>
+<td><code>App</code></td>
+<td><code>wxApp</code> that creates the config, the optional splash screen and the main frame</td>
+</tr>
+<tr>
+<td><code>p_config.h</code></td>
+<td><code>ProgramConfig</code></td>
+<td>Program name, version, file names and frame size</td>
+</tr>
+<tr>
+<td><code>m_frame.h</code></td>
+<td><code>MainFrame</code></td>
+<td>Single window main frame: File &gt; Exit, Help &gt; About, status bar</td>
+</tr>
+<tr>
+<td><code>mdiframe.h</code></td>
+<td><code>MDIFrame</code></td>
+<td>MDI main frame: the same plus a status window, toolbar, and grid View and Print menus</td>
+</tr>
+<tr>
+<td><code>docframe.h</code></td>
+<td><code>DocFrame</code></td>
+<td>MDI document window holding a <code>GridWindow</code> and its <code>PrintSettings</code></td>
+</tr>
+<tr>
+<td><code>gridwin.h</code></td>
+<td><code>GridWindow</code>, <code>GridStyle</code></td>
+<td><code>wxGrid</code> with colors, fonts, skip lines and web link cells</td>
+</tr>
+<tr>
+<td><code>printing.h</code></td>
+<td><code>PrintSettings</code>, <code>GridPrintout</code>, <code>PrintGrid()</code>, <code>PreviewGrid()</code>, <code>PrinterSetup()</code></td>
+<td>Grid printing and print preview</td>
+</tr>
+<tr>
+<td><code>pagesetup.h</code></td>
+<td><code>PageSetupDialog</code></td>
+<td>Page setup for grid printing</td>
+</tr>
+<tr>
+<td><code>statframe.h</code></td>
+<td><code>StatusFrame</code></td>
+<td>Floating status window</td>
+</tr>
+<tr>
+<td><code>statpanel.h</code></td>
+<td><code>StatusPanel</code></td>
+<td>Progress dialog with a gauge, messages and Close</td>
+</tr>
+<tr>
+<td><code>textwin.h</code></td>
+<td><code>TextWindow</code></td>
+<td><code>wxTextCtrl</code> with key, text and mouse handlers</td>
+</tr>
+<tr>
+<td><code>posttext.h</code></td>
+<td><code>PostText()</code></td>
+<td>Writes text to a window from any thread</td>
+</tr>
+<tr>
+<td><code>launch.h</code></td>
+<td><code>StartDocument()</code>, <code>LaunchURL()</code>, <code>IsHyperlink()</code></td>
+<td>Opens documents and web links</td>
+</tr>
+<tr>
+<td><code>wx_incs.h</code></td>
+<td></td>
+<td>The wxWidgets headers the library uses</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-application-lifecycle">The application lifecycle</h2>
+<p><code>App::OnInit()</code> runs these steps. The names in bold are hooks an
+application overrides.</p>
+<ol>
+<li><strong><code>App::CreateProgramConfig()</code></strong> returns the application's
+    <code>ProgramConfig</code>. <code>App</code> owns it (<code>std::unique_ptr</code>) for the life of the
+    program.</li>
+<li><code>ProgramConfig::Init()</code> sets the working directory and finds the
+    config file.</li>
+<li>On Linux and other Unix systems, a SIGTERM handler is installed (see
+    <a href="#server-threads-and-shutdown">Server threads and shutdown</a>).</li>
+<li><strong><code>App::GetSplashBitmap()</code></strong>: if it returns a file name, the splash
+    screen is shown.</li>
+<li><strong><code>App::CreateMDIFrame()</code></strong>: if it returns a frame, that is the main
+    window. Otherwise <strong><code>App::CreateMainFrame()</code></strong> creates a <code>MainFrame</code>.</li>
+<li><strong><code>App::GetAppIcons()</code></strong> sets the frame icons (the DataReel atom by default).</li>
+<li><code>InitFrame()</code> builds the frame and calls the frame hooks in this order:
+    <strong><code>AddHelpMenuItems()</code></strong>, <strong><code>AddFileMenuItems()</code></strong>, <strong><code>AddMenus()</code></strong>,
+    the status bar, (<code>MDIFrame</code> only) <strong><code>AddToolBarTools()</code></strong> and the
+    status window, and finally <strong><code>CreateFrameWindows()</code></strong>.</li>
+<li>The frame is shown and the wxWidgets main loop runs.</li>
+</ol>
+<p>When the program ends:</p>
+<ul>
+<li>File &gt; Exit calls <strong><code>OnExitProgram()</code></strong> and then closes the frame.</li>
+<li>Every close of the frame (File &gt; Exit, the window manager's close
+    button, or SIGTERM on Unix) calls <strong><code>OnCloseFrame()</code></strong> before the frame
+    and its windows are destroyed. Stop server threads here.</li>
+</ul>
+<p>Frames are built in two steps (the constructor, then <code>InitFrame()</code>)
+because a C++ constructor cannot call a derived class's override. Do not
+build menus or windows in your frame's constructor; use the hooks.
+<code>DocFrame</code> works the same way with <code>InitDocument()</code>.</p>
+<h2 id="app">App</h2>
+<pre><code class="language-cpp">class WinApp : public drdeskfw::App
+{
+protected:
+  drdeskfw::ProgramConfig *CreateProgramConfig() override;
+  drdeskfw::MainFrame *CreateMainFrame(drdeskfw::ProgramConfig *cfg) override;
+  wxIconBundle GetAppIcons() override; // optional
+  wxString GetSplashBitmap() override; // optional
+};
+
+IMPLEMENT_APP(WinApp)
+</code></pre>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Hook</th>
+<th>Default</th>
+<th>Override to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateProgramConfig()</code></td>
+<td>a plain <code>ProgramConfig</code></td>
+<td>return your config class</td>
+</tr>
+<tr>
+<td><code>CreateMainFrame(cfg)</code></td>
+<td>a plain <code>MainFrame</code></td>
+<td>return your frame class</td>
+</tr>
+<tr>
+<td><code>CreateMDIFrame(cfg)</code></td>
+<td><code>nullptr</code></td>
+<td>return an <code>MDIFrame</code> for a multiple document application</td>
+</tr>
+<tr>
+<td><code>GetAppIcons()</code></td>
+<td>the DataReel atom</td>
+<td>return your own icons with <code>IconBundleFromPNG()</code></td>
+</tr>
+<tr>
+<td><code>GetAppIcon()</code></td>
+<td>no icon</td>
+<td>older programs: return <code>wxICON(name)</code></td>
+</tr>
+<tr>
+<td><code>GetSplashBitmap()</code></td>
+<td>no splash</td>
+<td>return a PNG file name</td>
+</tr>
+</tbody>
+</table>
+<h3 id="program-icons">Program icons</h3>
+<p>The window icon is a <code>wxIconBundle</code> of several sizes, so the title bar,
+the task bar, the dock and Alt+Tab each get a sharp image. The default
+<code>GetAppIcons()</code> returns <code>drdeskfw::DataReelIcons()</code> (<code>drdeskfw/appicon.h</code>),
+the DataReel atom at 16, 24, 32, 48, 64 and 128 pixels, made from
+<code>icons/datareel_icon.svg</code>. A program that overrides the older
+<code>GetAppIcon()</code> gets that one icon instead.</p>
+<p>For a program with its own icon, compile its PNG files into the program
+and return them:</p>
+<pre><code class="language-cpp">#include &quot;drdeskfw/appicon.h&quot;
+#include &quot;icons/myicon_png.h&quot;  // xxd -i myicon_16.png myicon_32.png ...
+
+wxIconBundle WinApp::GetAppIcons()
+{
+  static const drdeskfw::PNGImage pngs[] = {
+    { myicon_16_png, myicon_16_png_len },
+    { myicon_32_png, myicon_32_png_len },
+  };
+  return drdeskfw::IconBundleFromPNG(pngs, WXSIZEOF(pngs));
+}
+</code></pre>
+<p>The program's file icon in Windows Explorer is separate: it is the first
+icon in the <code>.rc</code> file (<code>icons/drapp.ico</code>, with 16 to 256 pixel
+images). The applications here use the atom in both places, and the
+Secure Browser uses a globe (<code>icons/browser_icon.svg</code>).</p>
+<p>The splash bitmap is looked for in <code>bitmaps/</code> next to the executable and
+then in <code>../bitmaps</code>. If neither exists, no splash is shown.
+<code>App::GetConfig()</code>, <code>App::GetMainFrame()</code> and <code>App::GetMDIFrame()</code> return
+the objects created above. You can also override <code>OnInit()</code>: call
+<code>drdeskfw::App::OnInit()</code> first (the <code>mdigrid</code> sample does this to handle
+its <code>--test</code> option).</p>
+<h2 id="programconfig">ProgramConfig</h2>
+<p><code>ProgramConfig</code> holds the settings every application has. Derive a class,
+set the values in its constructor and add your own fields:</p>
+<pre><code class="language-cpp">class drappProgramConfig : public drdeskfw::ProgramConfig
+{
+public:
+  drappProgramConfig()
+  {
+    ProgramName = &quot;My Application&quot;;  // window title, status text, About
+    VersionString = &quot;1.0&quot;;
+    VersionNumber = 1.0;
+    envSetting = &quot;MYAPP&quot;;            // environment variable naming the config file
+    default_cfgFile = cfgFile = &quot;.myapp&quot;;
+    default_logFile = logFile = &quot;myapp.log&quot;;
+    MainFrameWidth = default_MainFrameWidth = 800;
+    MainFrameHeight = default_MainFrameHeight = 600;
+  }
+  int port_number = 2073;            // an application setting
+};
+</code></pre>
+<p><code>Init(argc, argv)</code> sets <code>workDir</code> to the current directory and <code>cfgFile</code>
+to the file named by the <code>envSetting</code> environment variable, or to
+<code>default_cfgFile</code> in the current directory. Override it to read
+command-line arguments or a config file.</p>
+<p>The frames receive the config as a <code>ProgramConfig *</code> (<code>config</code> member,
+<code>GetConfig()</code>). To reach your own fields, keep a typed pointer when you
+create the config, as <code>drsplit</code> and <code>httpspy</code> do with their global
+<code>progcfg</code>.</p>
+<h2 id="mainframe-and-mdiframe">MainFrame and MDIFrame</h2>
+<p>Use <code>MainFrame</code> for a single window application and <code>MDIFrame</code> for an
+application with several document windows. Both take the program config
+and use <code>ProgramName</code>, <code>MainFrameWidth</code> and <code>MainFrameHeight</code> for the
+title and size.</p>
+<p>Both have the same hooks:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Hook</th>
+<th>Called</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AddFileMenuItems(wxMenu *)</code></td>
+<td>while the File menu is built</td>
+<td>add items ahead of Exit</td>
+</tr>
+<tr>
+<td><code>AddMenus(wxMenuBar *)</code></td>
+<td>after File is added</td>
+<td>add menus between File and Help</td>
+</tr>
+<tr>
+<td><code>AddHelpMenuItems(wxMenu *)</code></td>
+<td>while the Help menu is built</td>
+<td>add items ahead of About</td>
+</tr>
+<tr>
+<td><code>CreateFrameWindows()</code></td>
+<td>after menus and status bar</td>
+<td>create windows, open documents, start services</td>
+</tr>
+<tr>
+<td><code>OnExitProgram()</code></td>
+<td>File &gt; Exit, before closing</td>
+<td>work that only applies to File &gt; Exit</td>
+</tr>
+<tr>
+<td><code>OnCloseFrame()</code></td>
+<td>every close of the frame</td>
+<td>stop and join server threads</td>
+</tr>
+<tr>
+<td><code>GetAboutText()</code></td>
+<td>Help &gt; About</td>
+<td>change the About text</td>
+</tr>
+</tbody>
+</table>
+<p>The status bar has two panes; the first shows <code>ProgramName</code>.</p>
+<p><code>MDIFrame</code> adds:</p>
+<ul>
+<li><code>AddToolBarTools(wxToolBar *)</code>: add tools and return true for a
+    toolbar. The default returns false (no toolbar). <code>RecreateToolBar()</code>
+    rebuilds it, and View &gt; Toolbar hides and shows it.</li>
+<li>
+<p><code>CreateViewMenu()</code> and <code>CreatePrintMenu()</code>: return the grid View menu
+    (row and column labels, grid lines, skip lines, cell overflow, auto
+    size, the grid colors and fonts, the status window and the toolbar) and
+    the Print menu (Print, Print Preview, Page Setup, Printer Setup). Add
+    them in <code>AddMenus()</code>:</p>
+<pre><code>void MainFrame::AddMenus(wxMenuBar *menuBar)
+{
+  menuBar-&gt;Append(CreateViewMenu(), "&amp;View");
+  menuBar-&gt;Append(CreatePrintMenu(), "&amp;Print");
+}
+</code></pre>
+<p>The commands work on the active document's grid and are disabled when
+no document is open.
+- <code>AddDocument(DocFrame *)</code> shows a new document, <code>ActiveDocument()</code>
+returns the active one.
+- <code>GetStatusFrame()</code> and <code>WriteStatus(message)</code> use the status window.</p>
+</li>
+</ul>
+<p>wxWidgets adds the Window menu of an MDI frame. On Linux (wxGTK) MDI
+documents are shown as tabs.</p>
+<h2 id="docframe">DocFrame</h2>
+<p>A <code>DocFrame</code> is an MDI child window that holds a <code>GridWindow</code> and its own
+<code>PrintSettings</code>. Derive a class and load the document in <code>LoadDocument()</code>:</p>
+<pre><code class="language-cpp">class CSVDocument : public drdeskfw::DocFrame
+{
+public:
+  CSVDocument(wxMDIParentFrame *parent, const wxString &amp;file_name);
+
+protected:
+  void LoadDocument() override; // fill grid, for example with LoadTable()
+};
+
+// in the MDIFrame:
+AddDocument(new CSVDocument(this, path));
+</code></pre>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Hook</th>
+<th>Default</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateGrid()</code></td>
+<td>a <code>GridWindow</code></td>
+<td>return your own <code>GridWindow</code> subclass</td>
+</tr>
+<tr>
+<td><code>LoadDocument()</code></td>
+<td>nothing</td>
+<td>fill the grid</td>
+</tr>
+<tr>
+<td><code>OnCellDoubleClick(row, col)</code></td>
+<td>opens web links with <code>LaunchURL()</code></td>
+<td>handle double clicks</td>
+</tr>
+<tr>
+<td><code>CanCloseDocument()</code></td>
+<td>true</td>
+<td>return false to keep the document open (for example after asking to save)</td>
+</tr>
+</tbody>
+</table>
+<p><code>GetDocumentName()</code> and <code>SetDocumentName()</code> set the window title and the
+name printed in the page header. <code>GetGrid()</code> and <code>GetPrintSettings()</code>
+return the grid and the document's print settings.</p>
+<h2 id="gridwindow-and-gridstyle">GridWindow and GridStyle</h2>
+<p><code>GridWindow</code> is a <code>wxGrid</code> with the display settings of the Encrypted
+Password Database grid, held in a <code>GridStyle</code>:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th><code>GridStyle</code> field</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>background</code>, <code>text</code></td>
+<td>white, black</td>
+</tr>
+<tr>
+<td><code>label_background</code>, <code>label_text</code></td>
+<td>wxWidgets default</td>
+</tr>
+<tr>
+<td><code>grid_lines</code></td>
+<td>black</td>
+</tr>
+<tr>
+<td><code>skip_lines</code></td>
+<td>254, 255, 206 (light yellow, every other row)</td>
+</tr>
+<tr>
+<td><code>hyperlink</code></td>
+<td>blue</td>
+</tr>
+<tr>
+<td><code>text_font</code>, <code>label_font</code>, <code>hyperlink_font</code></td>
+<td>wxWidgets default</td>
+</tr>
+<tr>
+<td><code>view_skip_lines</code>, <code>view_grid_lines</code>, <code>view_row_labels</code>, <code>view_col_labels</code>, <code>cell_overflow</code></td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<p>An invalid color or font (<code>wxNullColour</code>, <code>wxNullFont</code>) keeps the wxGrid
+default.</p>
+<ul>
+<li><code>Style()</code> returns the settings, <code>SetStyle()</code> replaces and applies them.</li>
+<li><code>ApplyStyle()</code> applies them to every row and cell. Call it after adding
+    rows or changing values, so the skip line colors and link cells are
+    updated (<code>LoadTable()</code> and <code>DocFrame::InitDocument()</code> call it).</li>
+<li><code>ShowRowLabels()</code>, <code>ShowColLabels()</code>, <code>ShowGridLines()</code>,
+    <code>ShowSkipLines()</code>, <code>SetCellOverflow()</code> change one setting.</li>
+<li><code>AutoSizeAll()</code> sizes the columns to their contents.</li>
+<li><code>LoadTable(labels, rows)</code> replaces the contents with column labels and
+    rows of values.</li>
+<li><code>IsHyperlinkCell(row, col)</code> is virtual; the default treats <code>http://</code>
+    and <code>https://</code> values as links.</li>
+<li><code>IsEmptyRow(row)</code> is true if every cell in the row is empty.</li>
+</ul>
+<h2 id="printing-printsettings-gridprintout-and-pagesetupdialog">Printing: PrintSettings, GridPrintout and PageSetupDialog</h2>
+<p><code>GridPrintout</code> prints any <code>wxGrid</code> as a table:</p>
+<ul>
+<li>page header: the document name on the left and the date and time on
+    the right, or the name centered when the date is off</li>
+<li>the column labels in bold with a line under them</li>
+<li>the rows, with lines between them and optional <code>(n)</code> row numbers</li>
+<li>page footer: <code>Page n of N</code>, or a custom footer in which <code>$n</code> is the
+    page number and <code>$ln</code> the last page</li>
+</ul>
+<p>Column widths come from the grid, so the printout looks like the screen.
+Columns wider than the page are scaled down to fit. Cell text keeps the
+grid's text color, so links print in the link color. The page is laid
+out with the wxWidgets 3 page mapping functions, which work the same on
+Windows, Linux and macOS.</p>
+<p><code>PrintSettings</code> holds the choices. Each <code>DocFrame</code> has its own.</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orientation</code></td>
+<td>0 (landscape); 1 is portrait</td>
+</tr>
+<tr>
+<td><code>paper_code</code></td>
+<td>0 (Letter); 1 Legal, 2 Tabloid, 3 A3, 4 A4</td>
+</tr>
+<tr>
+<td><code>font_size</code>, <code>font_code</code></td>
+<td>9 point, 0 (Swiss)</td>
+</tr>
+<tr>
+<td><code>left_margin</code>, <code>right_margin</code>, <code>top_margin</code>, <code>bottom_margin</code></td>
+<td>13, 13, 25, 25 millimetres</td>
+</tr>
+<tr>
+<td><code>print_grid_lines</code>, <code>print_grid_labels</code></td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>print_row_numbers</code></td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>skip_empty_rows</code></td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>print_header</code>, <code>print_time_date</code>, <code>print_footer</code></td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>document_name</code>, <code>footer_text</code></td>
+<td>the document name, empty</td>
+</tr>
+<tr>
+<td><code>header_font</code>, <code>footer_font</code>, <code>header_color</code>, <code>footer_color</code></td>
+<td>defaults</td>
+</tr>
+<tr>
+<td><code>print_columns</code></td>
+<td>empty (print every column)</td>
+</tr>
+<tr>
+<td><code>print_data</code></td>
+<td>the <code>wxPrintData</code> (printer, paper, orientation) kept for the session</td>
+</tr>
+</tbody>
+</table>
+<p>Functions:</p>
+<pre><code class="language-cpp">drdeskfw::PrintGrid(parent, grid, settings, title);   // print dialog, then print
+drdeskfw::PreviewGrid(parent, grid, settings, title); // print preview frame
+drdeskfw::PrinterSetup(parent, settings);             // choose the printer
+</code></pre>
+<p>wxWidgets 3 has no separate printer setup dialog, so <code>PrinterSetup()</code>
+shows the print dialog and keeps its choices without printing.</p>
+<p><code>PageSetupDialog</code> edits a copy of a <code>PrintSettings</code>, with Page (paper,
+orientation, font, margins), Grid, Header and Footer, and Columns tabs.
+The Columns tab lists the grid's column labels.</p>
+<pre><code class="language-cpp">drdeskfw::PageSetupDialog dialog(this, doc-&gt;GetPrintSettings(), doc-&gt;GetGrid());
+if(dialog.ShowModal() == wxID_OK) doc-&gt;GetPrintSettings() = dialog.GetSettings();
+</code></pre>
+<p><code>MDIFrame</code>'s Print menu does all of this for the active document. To
+print something other than the cell values, derive from <code>GridPrintout</code>
+and override <code>GetCellText(row, col)</code>.</p>
+<p><code>mdigrid --test &lt;directory&gt;</code> renders the printed pages of a sample
+document to PNG files without a printer or a desktop. It is a useful
+check after changing the printing code.</p>
+<h2 id="statusframe-and-statuspanel">StatusFrame and StatusPanel</h2>
+<p><code>StatusFrame</code> is a floating frame with a read only text window.
+<code>MDIFrame</code> creates one; View &gt; Status Window shows it. Closing it hides
+it. <code>WriteMessage()</code> appends a line and <code>Clear()</code> empties it; both are for
+the main thread. A worker thread uses <code>PostText()</code> with
+<code>GetTextWindow()</code>.</p>
+<p><code>StatusPanel</code> is a progress dialog with a gauge, a message window and a
+Close button:</p>
+<pre><code class="language-cpp">drdeskfw::StatusPanel progress(this, &quot;Loading&quot;);
+progress.ShowPanel();
+progress.SetRange(lines);
+for(size_t n = 0; n &lt; lines &amp;&amp; !progress.IsCancelled(); n++) {
+  // ... work ...
+  progress.SetProgress((int)n);
+  wxYield();
+}
+progress.ClosePanel();
+</code></pre>
+<p>Pressing Close sets <code>IsCancelled()</code>, which a long operation checks
+between steps.</p>
+<h2 id="textwindow">TextWindow</h2>
+<p><code>TextWindow</code> is a <code>wxTextCtrl</code> with <code>OnKeyDown()</code>, <code>OnKeyUp()</code>,
+<code>OnChar()</code>, <code>OnText()</code> and <code>OnMouseEvent()</code> handlers for applications to
+fill in. Key events are passed on. Mouse motion, enter, leave and button
+events are passed on, but drag and wheel events are not; this is the
+original behavior and may change.</p>
+<h2 id="threads-and-posttext">Threads and PostText()</h2>
+<p>wxWidgets 3 does not allow GUI calls from worker threads, and wxGTK3
+crashes if a thread writes to a window. The rule is:</p>
+<blockquote>
+<p>A worker thread never calls a wxWidgets window function. It passes text
+to the main thread with <code>drdeskfw::PostText(window, text)</code>.</p>
+</blockquote>
+<p><code>PostText()</code> uses <code>CallAfter()</code>, so the text is appended by the main
+thread when it next handles events. It does nothing if the window
+pointer is null.</p>
+<p>A thread can outlive the window it writes to. Before the window is
+destroyed, stop the thread or stop it from writing. echoserv clears its
+status window pointer under its display lock, and httpspy's
+<code>PostToWindow()</code> checks a flag that <code>CloseWindowOutput()</code> sets, both
+from <code>OnCloseFrame()</code>.</p>
+<p>Use <code>std::thread</code>, <code>std::mutex</code> and <code>std::atomic</code> for threads; DataReel 7
+removed its own thread classes.</p>
+<h2 id="server-threads-and-shutdown">Server threads and shutdown</h2>
+<p>A server thread blocked in <code>gxSocket::Accept()</code> cannot be canceled. To
+stop it:</p>
+<ol>
+<li>Set the thread's stop flag (<code>std::atomic&lt;bool&gt;</code>).</li>
+<li>Connect to the server's own port to wake up <code>Accept()</code>.</li>
+<li>Check the flag after <code>Accept()</code> returns, and leave the loop.</li>
+<li>Join the thread.</li>
+</ol>
+<p>Do this in the frame's <code>OnCloseFrame()</code> hook, so it runs for every way
+the program can close. <code>echoserv</code> (<code>ServerThread::StopServer()</code>) and
+<code>httpspy</code> (<code>MainFrame::StopServer()</code>) are the examples. A <code>std::thread</code>
+that is still running when it is destroyed ends the program, so stop it
+in the destructor as well.</p>
+<p>The servers restart on the same port at once: DataReel 7's
+<code>gxSocket::Listen()</code> sets <code>SO_REUSEADDR</code>.</p>
+<p><strong>SIGTERM.</strong> On Linux and other Unix systems, <code>App</code> closes the main frame
+when the program receives SIGTERM, so <code>OnCloseFrame()</code> runs and server
+threads are stopped and joined, and the program exits with status 0.
+The signal handler only sets a flag; a 250 ms timer in the main thread
+checks it and closes the frame. (<code>wxApp::SetSignalHandler()</code> did not wake
+an idle wxGTK event loop, so the first signal could be lost.) SIGKILL
+cannot be handled.</p>
+<h2 id="startdocument-and-launchurl">StartDocument() and LaunchURL()</h2>
+<ul>
+<li><code>IsHyperlink(text)</code>: true for <code>http://</code> and <code>https://</code> text.</li>
+<li><code>LaunchURL(url, parent, confirm)</code>: opens an http or https link in the
+    default browser after asking the user (unless <code>confirm</code> is false). It
+    refuses links with spaces or control characters and never passes the
+    text to a shell.</li>
+<li><code>StartDocument(document_name, app_name)</code>: opens a document with the
+    default application for its type, or with <code>app_name</code>, which is run
+    without a shell.</li>
+</ul>
+<h2 id="menu-and-control-ids">Menu and control IDs</h2>
+<p>The library uses IDs from <code>wxID_HIGHEST + 1</code> to <code>wxID_HIGHEST + 99</code>
+(<code>ID_FILE_EXIT</code>, <code>ID_HELP_ABOUT</code>, the <code>ID_VIEW_*</code> and <code>ID_PRINT_*</code> IDs
+in <code>mdiframe.h</code> and the page setup dialog's IDs). Start your own IDs at
+<code>drdeskfw::ID_USER_FIRST</code>:</p>
+<pre><code class="language-cpp">enum {
+  MYAPP_FILE_NEW = drdeskfw::ID_USER_FIRST,
+  MYAPP_FILE_OPEN
+};
+</code></pre>
+<p>Your frame's event table chains to the library frame's table:
+<code>BEGIN_EVENT_TABLE(MainFrame, drdeskfw::MainFrame)</code>.</p>
+<h2 id="walkthrough-a-new-application-from-templatesnewapp">Walkthrough: a new application from templates/newapp</h2>
+<p><code>templates/newapp</code> is a minimal application on drdeskfw: a frame with File,
+View and Help menus, a status bar and a <code>TextWindow</code>. It is built with
+the other applications, so it always compiles.</p>
+<ol>
+<li>
+<p><strong>Copy it</strong> next to the other applications:</p>
+<pre><code>cp -r templates/newapp inventory
+</code></pre>
+</li>
+<li>
+<p><strong>Name the target.</strong> In <code>inventory/CMakeLists.txt</code> change <code>newapp</code> to
+    <code>inventory</code>:</p>
+<pre><code>drdesk_add_app(inventory SOURCES drapp.cpp)
+</code></pre>
+</li>
+<li>
+<p><strong>Add it to the build.</strong> In the top-level <code>CMakeLists.txt</code>, after the
+    other applications:</p>
+<pre><code>add_subdirectory(inventory)
+</code></pre>
+</li>
+<li>
+<p><strong>Set the program identity.</strong> In the <code>drappProgramConfig</code>
+    constructor in <code>drapp.cpp</code>, set <code>ProgramName</code>, <code>VersionString</code>,
+    <code>VersionNumber</code>, <code>envSetting</code>, the config and log file names and the
+    frame size.</p>
+</li>
+<li>
+<p><strong>Icon.</strong> The template uses the DataReel atom. For another icon, put
+    it in <code>icons/drapp.ico</code> (the Windows .exe icon) and return its PNG
+    images from <code>GetAppIcons()</code> (see <a href="#program-icons">Program icons</a>).</p>
+</li>
+<li>
+<p><strong>Add menus and windows.</strong> The template's <code>MainFrame</code> shows the
+    pattern: IDs from <code>drdeskfw::ID_USER_FIRST</code>, an event table chained to
+    <code>drdeskfw::MainFrame</code>, menus added in <code>AddMenus()</code> and windows created in
+    <code>CreateFrameWindows()</code>.</p>
+</li>
+<li>
+<p><strong>For several documents</strong>, return an <code>MDIFrame</code> subclass from
+    <code>CreateMDIFrame()</code> instead, add <code>CreateViewMenu()</code> and
+    <code>CreatePrintMenu()</code> in <code>AddMenus()</code>, and open <code>DocFrame</code> subclasses
+    with <code>AddDocument()</code>. The <code>mdigrid</code> sample is a complete example.</p>
+</li>
+<li>
+<p><strong>For a server</strong>, start the thread in <code>CreateFrameWindows()</code>, write to
+    windows only with <code>PostText()</code>, and stop and join the thread in
+    <code>OnCloseFrame()</code> (see <a href="#server-threads-and-shutdown">Server threads and shutdown</a>).</p>
+</li>
+<li>
+<p><strong>Build and run:</strong></p>
+<pre><code>cmake -S . -B build
+cmake --build build -j
+./build/inventory/inventory
+</code></pre>
+<p>On Windows the program is <code>build\inventory\Release\inventory.exe</code>.</p>
+</li>
+</ol>
+<p>More application code can be listed in <code>CMakeLists.txt</code> after
+<code>drapp.cpp</code>, or included at the end of <code>drapp.cpp</code> as the older
+applications do.</p>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

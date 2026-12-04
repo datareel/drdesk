@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Checks, the Audit Log and the Screen Lock - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Security Checks, the Audit Log and the Screen Lock</h1>
+<article class="dr2-doc">
+<h2>Certificates</h2>
+<p>Before a site opens, DataReel's TLS check verifies its certificate and host name (Hosts tab, on by default). The address shows "Secure" and the host, or "(pinned)" with pins. Certificate errors close the page; there is no way to click past them. The Certificate button shows what was checked.</p>
+<h2>Vulnerability (CVE) check</h2>
+<p>When the launcher starts, the web engine, the TLS libraries, wxWidgets, DataReel and the browser's own library are compared with an offline baseline and looked up in OSV.dev and the NVD (only component names and versions are sent). Security &gt; Security Status shows the results. Sites stay closed while the web engine is older than the baseline or has a vulnerability at or above the score in Settings (9.0 by default): install the system updates and start the browser again.</p>
+<h2>Audit log</h2>
+<p>Security &gt; Show Audit Log: sites opened and closed, blocked hosts, certificate results, sign-in and security key events, backups. It holds host names, never full addresses, passwords or PINs.</p>
+<h2>When the screen locks</h2>
+<p>A kept master password is forgotten when the screen locks. Sites stay open, but the next one asks for the master password.</p>
+<h2>What the browser never does</h2>
+<ul>
+<li>No plain http pages, other ports or user names in addresses.</li>
+<li>No developer tools, plug-ins, the engine's own password saving or form autofill.</li>
+<li>No page can read another site's cookies or data.</li>
+</ul>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adding and Organizing Sites - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Adding and Organizing Sites</h1>
+<article class="dr2-doc">
+<p>File &gt; Add Site makes a new site; right click an icon &gt; Settings changes one. The dialog has these tabs:</p>
+<table>
+<tr><th>Tab</th><th>What it holds</th></tr>
+<tr><td>General</td><td>The site's file name (a-z, 0-9, - and _), name, https start page, icon, idle sign-out, folder, "Keep this site open" and "Reload the page every".</td></tr>
+<tr><td>Hosts</td><td>Allowed hosts, frame-only hosts, certificate pins, and the DataReel TLS check.</td></tr>
+<tr><td>Links</td><td>The site's other pages (Gmail, Drive...), one "Name | https://..." per line.</td></tr>
+<tr><td>Privacy &amp; storage</td><td>What is kept when the site closes, the user agent, clipboard clearing and screen capture.</td></tr>
+<tr><td>Features</td><td>JavaScript, pop-ups, downloads, clipboard, WebRTC, camera and microphone, notifications, location, full screen. Everything not ticked is refused without asking.</td></tr>
+<tr><td>Sign-in</td><td>The user name and password, automatic fill, smart card and security key sign-in.</td></tr>
+</table>
+<h2>Allowed hosts</h2>
+<p>A site window only shows pages from its allowed hosts. One host per line:</p>
+<ul>
+<li><code>bank.com</code> allows that host only.</li>
+<li><code>*.bank.com</code> allows every host under bank.com (<code>www.bank.com</code>, <code>secure.bank.com</code>), but not bank.com itself: list both when you need both.</li>
+<li><b>Frame-only hosts</b> may only appear inside the site's pages: sign-in, captcha and fraud check services from other companies.</li>
+</ul>
+<p>When a page tries to go elsewhere, the window shows "Blocked <i>host</i>" and the audit log records it. If the host belongs to the site (a bank's second domain, for example), add it in Site Settings.</p>
+<h2>Certificate pins</h2>
+<p>"Get the start page's certificate" reads the site's certificate with DataReel and offers to add its SHA-256 fingerprint as a pin. With pins, the site opens only when its certificate matches one of them. Sites change certificates from time to time; when a pin fails, check the new certificate before you add it.</p>
+<h2>Folders</h2>
+<ul>
+<li>File &gt; New Folder makes a folder in the folder shown. "A/B" makes a folder inside another, up to 8 deep.</li>
+<li>Move a site with its right-click Move to Folder, or set its folder on the General tab. Add Site puts the new site in the folder shown.</li>
+<li>A folder's right-click menu renames it (its sites move with it) or removes it once it is empty.</li>
+<li>The path bar (All sites &gt; Brokerage &gt; Retirement) and the Up button move between folders.</li>
+</ul>
+<h2>Removing a site</h2>
+<p>Right click the icon &gt; Remove. The site's kept data is deleted too, and you are offered to remove its record from the password database.</p>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

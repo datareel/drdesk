@@ -1,0 +1,196 @@
+<!doctype html>
+<!-- Generated from docs/applications.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="drskel, drsplit, echoserv, httpspy, mdigrid, the newapp template and the DataReel Secure Browser.">
+<title>Sample applications | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html" aria-current="page">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>Sample applications</h1>
+<p class="dr-lead">drskel, drsplit, echoserv, httpspy, mdigrid, the newapp template and the DataReel Secure Browser.</p>
+<p>The sample applications show the drdeskfw framework at work, from the
+smallest frame to MDI documents with printing and multi-threaded network
+servers. Each one keeps its own code in its directory, is compiled
+through its <code>drapp.cpp</code>, and links drdeskfw and DataReel with
+<code>drdesk_add_app()</code>. See <a href="building.html">Building</a> to build them and the
+<a href="drdeskfw.html">drdeskfw developer guide</a> for the classes they use.</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Application</th>
+<th>Directory</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#drskel">drskel</a></td>
+<td><code>drskel</code></td>
+<td>The smallest application: frame, menus, status bar, splash screen</td>
+</tr>
+<tr>
+<td><a href="#drsplit">drsplit</a></td>
+<td><code>drsplit</code></td>
+<td>A splitter window with two text panes</td>
+</tr>
+<tr>
+<td><a href="#echoserv">echoserv</a></td>
+<td><code>echoserv</code></td>
+<td>A multi-threaded TCP echo server with a log window</td>
+</tr>
+<tr>
+<td><a href="#httpspy">httpspy</a></td>
+<td><code>httpspy</code></td>
+<td>A TCP/HTTP protocol spy with a hex dump of each request</td>
+</tr>
+<tr>
+<td><a href="#mdigrid">mdigrid</a></td>
+<td><code>mdigrid</code></td>
+<td>MDI documents with grids, CSV files, printing and page setup</td>
+</tr>
+<tr>
+<td><a href="#newapp-template">newapp</a></td>
+<td><code>templates/newapp</code></td>
+<td>The starting point for a new application</td>
+</tr>
+<tr>
+<td><a href="#datareel-secure-browser">sbrowser</a></td>
+<td><code>sbrowser</code></td>
+<td>The DataReel Secure Browser prototype</td>
+</tr>
+</tbody>
+</table>
+<p>Every application has File &gt; Exit (Alt+X) and Help &gt; About (Ctrl+A) from
+<code>drdeskfw::MainFrame</code> or <code>drdeskfw::MDIFrame</code>, a two pane status bar, and the
+DataReel atom as its window icon. Each keeps a configuration file and a
+log file, named by its <code>ProgramConfig</code>.</p>
+<h2 id="drskel">drskel</h2>
+<p>The skeleton application: a <code>drdeskfw::App</code> with its own <code>ProgramConfig</code>,
+the default <code>drdeskfw::MainFrame</code>, and a splash screen
+(<code>bitmaps/datareel_logo.png</code>, returned by <code>GetSplashBitmap()</code>). It is
+about 160 lines and shows the least an application has to write:</p>
+<ul>
+<li><code>CreateProgramConfig()</code> returns the program's config class, which sets
+    the program name, version, configuration file (<code>.drskelapp</code> on Linux,
+    <code>drskelapp.ini</code> on Windows) and log file.</li>
+<li><code>GetAppIcons()</code> returns <code>drdeskfw::DataReelIcons()</code>.</li>
+<li><code>GetSplashBitmap()</code> names the splash image.</li>
+</ul>
+<p>Start new work from <a href="#newapp-template">the newapp template</a> rather than
+from drskel: the template has the same structure with clear places for
+application code.</p>
+<h2 id="drsplit">drsplit</h2>
+<p>A main frame holding a <code>wxSplitterWindow</code> with two read-only text
+windows, a text window and a status window, split horizontally at a
+position kept in the program config (<code>splitter_position</code>). The frame
+overrides <code>CreateFrameWindows()</code> to build the splitter. It also has
+handlers for splitting horizontally, vertically and unsplitting, with
+update-UI handlers that enable only the choices that change the layout.
+In a Debug build the status bar shows the sash position as it moves.</p>
+<h2 id="echoserv">echoserv</h2>
+<p>A multi-threaded echo server on TCP port 55507, built on the DataReel 7
+<code>gxSocket</code> and C++ standard library threads. The main window shows the
+server's log.</p>
+<ul>
+<li>The server thread listens on the port and accepts clients; each client
+    gets its own thread, which reads up to 1500 bytes at a time and sends
+    them straight back until the client closes the connection.</li>
+<li>Worker threads never touch a window: they hand text to the main thread
+    with <code>drdeskfw::PostText()</code>.</li>
+<li><code>OnCloseFrame()</code> stops the server on every close of the window (File &gt;
+    Exit, the window's close button, or SIGTERM on Linux): it stops
+    accepting clients, wakes the blocked <code>Accept()</code> with a connection to
+    itself and joins the thread. The server restarts on the same port at
+    once.</li>
+</ul>
+<p>Try it with <code>nc localhost 55507</code>: each line you type comes back.</p>
+<h2 id="httpspy">httpspy</h2>
+<p>The TCP Protocol Spy: a server on port 2073 (DataReel's registered port)
+that shows each request it receives. Point a browser or any HTTP client
+at <code>http://localhost:2073/</code>.</p>
+<ul>
+<li>Each request is shown twice in the split window: as text, and as a hex
+    dump with the printable characters beside the bytes.</li>
+<li>The client gets a small test page back, and the connection is closed.</li>
+<li>The status window logs each client's address and port.</li>
+<li>The server thread is stopped and joined when the frame closes, so
+    nothing writes to a window after it is gone.</li>
+</ul>
+<p>It is useful for seeing exactly what a client sends: headers, line
+endings and bodies.</p>
+<h2 id="mdigrid">mdigrid</h2>
+<p>A multiple document (MDI) application built on <code>drdeskfw::MDIFrame</code> and
+<code>drdeskfw::DocFrame</code>. Each document window holds a <code>drdeskfw::GridWindow</code>.</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Menu</th>
+<th>Items</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File</td>
+<td>New Sample (Ctrl+N), Open CSV File (Ctrl+O), Close (Ctrl+W), Exit</td>
+</tr>
+<tr>
+<td>View</td>
+<td>Auto Size Columns, Colors (grid, text, labels, grid lines, skip lines, hyperlinks), Fonts (grid text, labels, hyperlinks), Status Window, Clear Status Window</td>
+</tr>
+<tr>
+<td>Print</td>
+<td>Print (Ctrl+P), Print Preview, Page Setup, Printer Setup</td>
+</tr>
+<tr>
+<td>Help</td>
+<td>About</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>New Sample makes a document with sample rows, including web link cells
+    that open in the browser after asking.</li>
+<li>Open CSV File loads a comma-separated file with the column labels on
+    the first line (quoted fields are not supported), showing a
+    <code>drdeskfw::StatusPanel</code> progress dialog while it loads.</li>
+<li>Printing uses <code>drdeskfw::GridPrintout</code> with a page header, column labels
+    and page numbers; Page Setup chooses paper, margins, fonts, header,
+    footer and the columns to print.</li>
+<li><code>mdigrid --test &lt;directory&gt;</code> renders a printed sample document to PNG
+    files and exits, which checks printing without a printer.</li>
+</ul>
+<h2 id="newapp-template">newapp template</h2>
+<p><code>templates/newapp</code> is the starting point for a new application: copy the
+directory, rename it, and add it to the top <code>CMakeLists.txt</code>. The
+<a href="newapp.html">new application template</a> page lists the steps, where
+application code goes and how to make it a multiple document
+application, and the <a href="drdeskfw.html#walkthrough-a-new-application-from-templatesnewapp">walkthrough in the developer
+guide</a>
+builds one step by step.</p>
+<h2 id="datareel-secure-browser">DataReel Secure Browser</h2>
+<p><code>sbrowser</code> is a prototype locked-down browser for banking, credit card
+and brokerage sites: a launcher with an icon per site, one process and
+engine profile per site, host allow lists, a DataReel TLS check of each
+site's certificate, a CVE check of the web engine, encrypted site data
+and sign-in from an Encrypted Password Database. It is built only with
+<code>DRDESK_SHARED_DATAREEL=ON</code> and the wxWidgets webview library. See
+<a href="sbrowser.html">its README</a> for building, installing and settings,
+and <a href="sbrowser_security.html">the security design</a> for its threat model
+and limits.</p>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

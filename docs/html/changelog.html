@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- Generated from CHANGELOG.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="What changed in each release and phase of DataReel Desktop.">
+<title>Changelog | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html" aria-current="page">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>Changelog</h1>
+<p class="dr-lead">What changed in each release and phase of DataReel Desktop.</p>
+<p>The wxWidgets modernization of DataReel Desktop was done in phases in
+October 2026. Each phase was reviewed on a branch on the DataReel git
+server before it was merged.</p>
+<h2 id="unreleased">Unreleased</h2>
+<ul>
+<li>Name: the framework is now DataReel Desktop (DRDesk), with a wxWidgets
+    trademark notice. The repository is <code>drdesk</code>, the framework library
+    <code>drdeskfw</code> (namespace <code>drdeskfw</code>, headers <code>drdeskfw/*.h</code>), the CMake
+    helper <code>drdesk_add_app()</code>, the options <code>DRDESK_*</code>, the DataReel interface
+    target <code>drdesk_datareel</code>, the samples <code>drskel</code> and <code>drsplit</code>, and each
+    application's main files <code>drapp.h</code>, <code>drapp.cpp</code> and <code>drapp.rc</code>. Sample
+    icons that no program used were removed.</li>
+<li>HTML documentation set in <code>docs/html</code> (open <code>docs/html/index.html</code>),
+    in the DataReel documentation style, written from the Markdown by
+    <code>docs/bin/make_html_docs.py</code>: overview, building, the drdeskfw developer
+    guide, the sample applications, the new-app template, the Secure
+    Browser and its security design, the changelog and the license. New
+    guides <code>docs/building.md</code> (Linux and Windows builds, options, how
+    DataReel is built, troubleshooting) and <code>docs/applications.md</code> (each
+    sample application). The README's build sections moved to
+    <code>docs/building.md</code>.</li>
+<li>Program icons: the applications and the new-app template use the
+    DataReel atom (<code>icons/datareel_icon.svg</code>), and the Secure Browser a
+    generic globe (<code>icons/browser_icon.svg</code>). Window icons are now
+    bundles of 16 to 128 pixel PNG images compiled into the program
+    (<code>App::GetAppIcons()</code>, <code>drdeskfw/appicon.h</code>), so they are sharp in the
+    title bar, task bar and dock; the default is the atom. The Windows
+    <code>.ico</code> files hold 16 to 256 pixel images, and the browser's guard
+    program has the globe too. The per-program XPM icons are removed.</li>
+<li>Secure Browser 1.3.2: "Keep the master password until I quit the
+    launcher" (no idle limit), and the kept master password is forgotten
+    whenever the screen locks. Security &gt; Open Password Database in EPDB
+    starts the Encrypted Password Database program in the database's
+    folder.</li>
+<li>Secure Browser 1.3.1: security key sign-in accepts the large challenges
+    Google sends (up to 16 KB; 1.3 refused them), and a refused request's
+    log line names the field.</li>
+<li>Secure Browser 1.3 (policy library 1.3.0): security keys and passkeys
+    on Linux (per-site <code>allow_security_key</code>): a WebAuthn bridge that gives
+    the page <code>navigator.credentials</code> and talks to the key (a YubiKey or
+    any FIDO2/U2F key) with libfido2, so sites such as Google can use the
+    key. The Settings dialog's user agent note is removed.</li>
+<li>Secure Browser 1.2 (policy library 1.2.0): launcher folders (with sub-folders, a path bar,
+    New Folder, Move to Folder, rename and remove), and per-site "Keep
+    this site open" (no idle sign-out) with a page reload every 1, 5, 10,
+    15, 30 or 60 minutes. Smart card and YubiKey (PIV) certificate
+    sign-in for sites that ask for a client certificate (per-site
+    <code>allow_client_cert</code>; Linux through p11-kit and OpenSC, Windows
+    through WebView2).</li>
+<li>Secure Browser 1.1 (policy library 1.1.0). Password database: one EPDB database for all sites
+    with one master password (asked when a site opens, or kept for a
+    set number of idle minutes). Each site's record holds its user name,
+    password and a random data key that encrypts its kept data with
+    fcrypt; "Encrypt kept site data" is now one setting for all sites
+    (on by default), replacing <code>encrypt_profile</code> and
+    <code>epdb_profile_key_record</code>. Sign In fills the page through the
+    engine's script API, so pages with a strict Content Security Policy
+    work. The default user agent (Security &gt; Settings) is a current
+    WebKit one on Linux and Edge's own on Windows.</li>
+<li>DataReel Secure Browser prototype (<code>sbrowser/</code>): a launcher with an icon
+    per site and per-site settings, one process and engine profile per site,
+    host allowlists, a DataReel TLS check with optional certificate pins, a
+    CVE check (offline baseline, OSV.dev, NVD), fcrypt-encrypted site data
+    unpacked to RAM, EPDB sign-in, idle sign-out and a start-up guard that
+    checks SHA-256 hashes of the program files. WebKitGTK on Linux (tested),
+    WebView2 on Windows (not yet built). See <code>sbrowser/README.md</code> and
+    <code>sbrowser/docs/security.md</code>.</li>
+<li><code>DRDESK_SHARED_DATAREEL</code> (default <code>OFF</code>): builds DataReel as a shared
+    library. <code>DRDESK_BUILD_SBROWSER</code> (default <code>ON</code>) builds the browser when
+    the shared DataReel and the wxWidgets webview library are available.</li>
+<li>License: LGPL version 3 or later, matching DataReel 7.4. <code>LICENSE</code> is
+    the LGPL 3 text, and every source header says version 3 or later and
+    points to <a href="https://www.gnu.org/licenses/">https://www.gnu.org/licenses/</a> (they said LGPL 2.1 or later;
+    <code>LICENSE</code> was the GPL 2 text).</li>
+<li>DataReel 7.4: builds with no changes and no compiler warnings (Linux,
+    wxWidgets 3.2.4, OpenSSL). The minimum stays DataReel 7.0.</li>
+<li>DataReel 7.5: tested; builds with no changes and no compiler warnings
+    (Linux, GCC 14.4, wxWidgets 3.3.4, OpenSSL, 2026-11-28). DataReel 7.5
+    is the same license (LGPL 3 or later). The minimum stays DataReel 7.0.</li>
+</ul>
+<h2 id="20-2026-10-26">2.0 (2026-10-26)</h2>
+<p>drdesk 2.0 is the first tagged release (tag <code>2.0</code>, CMake project
+version 2.0.0). It contains phases 1 to 5 below: the CMake build,
+DataReel 7.0, the drdeskfw library with the MDI, grid and printing classes,
+wxWidgets 3.2 and 3.3.4, on Linux and Windows.</p>
+<h2 id="phase-5-documentation-2026-10-26">Phase 5: documentation (2026-10-26)</h2>
+<ul>
+<li><code>docs/drdeskfw.md</code>: developer guide to the drdeskfw library: the classes,
+    the application lifecycle and its hooks, printing, threads and
+    <code>PostText()</code>, server shutdown and SIGTERM, and a walkthrough for
+    starting a new application from <code>templates/newapp</code>.</li>
+<li><code>README.md</code> brought up to date: requirements, Linux and Windows build
+    steps (including static wxWidgets builds), the applications and the
+    build options.</li>
+<li>This changelog.</li>
+</ul>
+<h2 id="phase-4-shutdown-deprecations-and-modern-c-2026-10-26">Phase 4: shutdown, deprecations and modern C++ (2026-10-26)</h2>
+<ul>
+<li>New <code>OnCloseFrame()</code> hook in <code>MainFrame</code> and <code>MDIFrame</code>, called for
+    every close of the frame.</li>
+<li>httpspy stops and joins its server thread when the frame closes (it
+    used to run until the program exited); echoserv stops its server on
+    every close, not only File &gt; Exit. Neither writes to a window after it
+    closes.</li>
+<li>On Unix, SIGTERM closes the main frame gracefully so the close hooks
+    run.</li>
+<li>Both servers restart on the same port at once.</li>
+<li>Deprecated <code>wxFont(int, wxMODERN, ...)</code> constructors replaced with
+    <code>wxFontInfo</code>; XPM icons are <code>static const char *</code>.</li>
+<li><code>nullptr</code>, <code>override</code>, <code>std::unique_ptr</code> for the program config, and
+    dead wxWidgets 2.x, Borland and console code removed.</li>
+<li>Builds with no warnings on Linux (wxWidgets 3.3.4) and Windows
+    (Visual Studio 2026, wxWidgets 3.2.4).</li>
+</ul>
+<h2 id="phase-3b-mdi-grid-and-printing-classes-2026-10-26">Phase 3b: MDI, grid and printing classes (2026-10-26)</h2>
+<p>The reusable parts of the Encrypted Password Database GUI moved into
+drdeskfw as application neutral classes:</p>
+<ul>
+<li><code>MDIFrame</code>: MDI main frame with a status window, a toolbar hook, and
+    View (grid display) and Print menus for the active document.</li>
+<li><code>DocFrame</code>: MDI document window with a grid and its print settings.</li>
+<li><code>GridWindow</code> and <code>GridStyle</code>: grid colors, fonts, skip lines and web
+    link cells.</li>
+<li><code>GridPrintout</code>, <code>PrintSettings</code>, <code>PrintGrid()</code>, <code>PreviewGrid()</code> and
+    <code>PrinterSetup()</code>: grid printing with a page header and page numbers,
+    rewritten with the wxWidgets 3 page mapping functions.</li>
+<li><code>PageSetupDialog</code>, <code>StatusFrame</code>, <code>StatusPanel</code>, <code>StartDocument()</code> and
+    <code>LaunchURL()</code>.</li>
+<li><code>App::CreateMDIFrame()</code> for multiple document applications.</li>
+<li>New <code>mdigrid</code> sample; <code>mdigrid --test</code> renders printed pages to PNG.</li>
+<li>The newapp README maps each old drapp placeholder module to the
+    class that replaced it.</li>
+</ul>
+<h2 id="datareel-70-port-2026-10-26">DataReel 7.0 port (2026-10-26)</h2>
+<ul>
+<li>DataReel 7.0 or later is required. TLS is always built in: OpenSSL on
+    Linux, Schannel (or OpenSSL with <code>DRDESK_USE_OPENSSL</code>) on Windows.</li>
+<li>echoserv and httpspy use <code>std::thread</code> and the DataReel 7 <code>gxSocket</code>
+    (DataReel 7 removed gxThread, gxMutex, gxCondition and thrPool).
+    IPv4 clients are shown without the <code>::ffff:</code> prefix of the dual-stack
+    socket, so the logs are unchanged.</li>
+</ul>
+<h2 id="phase-3a-the-drdeskfw-library-2026-10-26">Phase 3a: the drdeskfw library (2026-10-26)</h2>
+<ul>
+<li>DataReel is built by its own CMake (<code>add_subdirectory()</code>) and linked
+    as <code>DataReel::datareel</code> through the <code>drdesk_datareel</code> interface target.</li>
+<li>New <code>drdeskfw</code> static library with the code drskel, drsplit, echoserv and
+    httpspy each had a copy of: <code>ProgramConfig</code>, <code>App</code>, <code>MainFrame</code>,
+    <code>TextWindow</code> and <code>PostText()</code>, with virtual hooks.</li>
+<li>The four applications were ported to it; their window titles, menus,
+    status text and ports are unchanged.</li>
+<li>drapp (a skeleton plus about 55 empty placeholder modules) was
+    replaced by <code>templates/newapp</code>.</li>
+<li>The old makefiles were removed; CMake is the only build.</li>
+</ul>
+<h2 id="windows-build-fixes-2026-10-25">Windows build fixes (2026-10-25)</h2>
+<ul>
+<li>drskel: removed a duplicate icon that broke the Windows build.</li>
+<li><code>DRDESK_STATIC_RUNTIME</code> option to build with the static C runtime (/MT)
+    to match a static runtime wxWidgets build.</li>
+</ul>
+<h2 id="phase-2-datareel-wxwidgets-3-support-2026-10-25">Phase 2: DataReel wxWidgets 3 support (2026-10-25)</h2>
+<p>Changes in the DataReel repository used by these applications:
+wxWidgets 3 header fixes, one GUI macro for any wxWidgets 3.x release, and a CMake build for the DataReel library.</p>
+<h2 id="phase-1-cmake-build-2026-10-24">Phase 1: CMake build (2026-10-24)</h2>
+<ul>
+<li>CMake build for wxWidgets 3.2 or later (3.3.4 primary).</li>
+<li>echoserv and httpspy: worker threads no longer write to windows
+    directly (this crashed wxGTK3); text is posted to the main thread.</li>
+<li>drskel: the splash logo is loaded from next to the executable.</li>
+<li>Removed references to wxWidgets 2.x classes and old build scripts.</li>
+</ul>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

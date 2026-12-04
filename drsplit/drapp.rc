@@ -1,0 +1,6 @@
+drapp ICON "icons/drapp.ico"
+#include "wx/msw/wx.rc"
+
+#define DRAPP_FILE_EXIT 	1
+#define DRAPP_FILE_ABOUT 	102
+

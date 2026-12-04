@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Keys, YubiKeys and Smart Cards - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Security Keys, YubiKeys and Smart Cards</h1>
+<article class="dr2-doc">
+<h2>Security keys and passkeys (FIDO2, U2F)</h2>
+<p>Sites such as Google can sign you in with a security key: "Use your security key" or 2-Step Verification. Turn on <b>Allow sign-in with a security key</b> on the site's Sign-in tab.</p>
+<ul>
+<li>When the site asks, a window says "Touch your security key to sign in to <i>host</i>". Touch the key. If the key has a PIN and the site asks for it, you type it first.</li>
+<li>A wrong PIN is asked again with the tries left; the last try needs a confirmation, because a key locks after too many wrong PINs.</li>
+<li>Linux: your user needs access to the key (RHEL and Ubuntu give it to the person at the console). Windows: Windows shows its own security key window.</li>
+<li>The site does not learn the model of your key. Only the site's own hosts can ask.</li>
+<li>Choose "Use a security key" on the site: passkey autofill and phones as keys are not offered.</li>
+</ul>
+<h2>Smart cards and YubiKey PIV certificates</h2>
+<p>Some sites sign in with a certificate on a smart card (DoD CAC, PIV) or a YubiKey in PIV mode. Turn on <b>Allow certificate sign-in</b> on the Sign-in tab. "Show card certificates" lists the certificates on the inserted cards without a PIN.</p>
+<ul>
+<li>Linux needs OpenSC and pcscd (<code>dnf install opensc pcsc-lite</code>, <code>systemctl enable --now pcscd.socket</code>). When the site asks, choose a certificate and type the card's PIN; the page loads again with it.</li>
+<li>Windows lists the certificates the site accepts and asks for the PIN itself.</li>
+<li><b>Never guess a PIN.</b> Each wrong PIN uses up one of the card's tries, and a locked CAC needs the card office. The browser asks before the last try.</li>
+</ul>
+<h2>YubiKey one-time codes</h2>
+<p>A YubiKey that types a code when touched works everywhere: it types like a keyboard.</p>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

@@ -1,0 +1,94 @@
+// ------------------------------- //
+// -------- Start of File -------- //
+// ------------------------------- //
+// ----------------------------------------------------------- //
+// C++ Source Code File Name: drapp.cpp
+// Compiler Used: MSVC, BCC32, GCC, HPUX aCC, SOLARIS CC
+// Produced By: DataReel Software Development Team
+// File Creation Date: 09/20/1999
+// Date Last Modified: 10/26/2026
+// ----------------------------------------------------------- //
+// ------------- Program Description and Details ------------- //
+// ----------------------------------------------------------- //
+/*
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 3 of the License, or (at your option) any later version.
+
+This library is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public
+License along with this library. If not, see
+<https://www.gnu.org/licenses/>.
+
+Skeleton application built on the drdeskfw framework library.
+*/
+// ----------------------------------------------------------- //
+
+// --------------------------------------------------------------
+// Include files
+// --------------------------------------------------------------
+#include "drapp.h"
+#include "drdeskfw/appicon.h"
+// --------------------------------------------------------------
+
+// --------------------------------------------------------------
+// Resources
+// --------------------------------------------------------------
+// The window icon is the DataReel atom (drdeskfw/appicon.h); the
+// Windows .exe icon is icons/drapp.ico in drapp.rc.
+// --------------------------------------------------------------
+
+// Create a new application object: this macro will allow wxWidgets to create
+// the application object during program execution (it's better than using a
+// static object for many reasons) and also declares the accessor function
+// wxGetApp() which will return the reference of the right type not wxApp
+IMPLEMENT_APP(WinApp)
+
+// --------------------------------------------------------------
+// Program's configurable parameters
+// --------------------------------------------------------------
+drappProgramConfig::drappProgramConfig()
+{
+  logFile = default_logFile = "drskelapp.log";
+
+#if defined (__UNIX__)
+  cfgFile = default_cfgFile = ".drskelapp";
+#else
+  cfgFile = default_cfgFile = "drskelapp.ini";
+#endif
+
+  envSetting = "DRSKELAPP";
+  ProgramName = "DRSKELAPP";
+  VersionNumber = 2000.101;
+  VersionString = "2000.101";
+}
+// --------------------------------------------------------------
+
+// --------------------------------------------------------------
+// Application type
+// --------------------------------------------------------------
+drdeskfw::ProgramConfig *WinApp::CreateProgramConfig()
+{
+  return new drappProgramConfig;
+}
+
+wxIconBundle WinApp::GetAppIcons()
+{
+  return drdeskfw::DataReelIcons();
+}
+
+wxString WinApp::GetSplashBitmap()
+{
+  return "datareel_logo.png";
+}
+// --------------------------------------------------------------
+
+// ----------------------------------------------------------- //
+// ------------------------------- //
+// --------- End of File --------- //
+// ------------------------------- //

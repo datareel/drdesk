@@ -1,0 +1,35 @@
+# DataReel Secure Browser site profile: Webull (sample)
+#
+# Chart layouts and settings live in the site's cache and storage, so
+# this profile keeps site data between sessions (keep-site-data) and
+# deletes the cookies, which sign the user out, at every close. The
+# saved data is encrypted with fcrypt while the site is closed.
+name = Webull
+start_url = https://www.webull.com/
+icon =
+allowed_hosts = webull.com, *.webull.com
+frame_hosts =
+cert_pins =
+idle_minutes = 15
+keep_open = 0
+reload_minutes = 0
+folder = Brokerage
+storage = keep-site-data
+tls_precheck = 1
+allow_javascript = 1
+allow_popups = 1
+allow_downloads = 0
+allow_js_clipboard = 0
+allow_webrtc = 0
+allow_media_devices = 0
+allow_notifications = 0
+allow_geolocation = 0
+allow_fullscreen = 1
+block_screen_capture = 1
+clear_clipboard_on_close = 1
+user_agent =
+vault_login = 0
+epdb_database =
+epdb_record =
+login_user_selector =
+login_pass_selector =

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keeping a Site Open, Idle Sign-out and Site Data - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Keeping a Site Open, Idle Sign-out and Site Data</h1>
+<article class="dr2-doc">
+<h2>Idle sign-out</h2>
+<p>A site closes after 10 minutes without use (General tab, "Sign out after idle"; 0 turns it off), with a warning a minute before. The session is removed and the clipboard cleared.</p>
+<h2>Keeping a site open</h2>
+<p>For a page that must stay open, such as a trading or alert page, tick <b>Keep this site open</b>: there is no idle sign-out, and it stays signed in until you choose End session or close it. <b>Reload the page every</b> 1, 5, 10, 15 or 30 minutes or 1 hour keeps sites that end quiet sessions busy:</p>
+<ul>
+<li>It loads the page shown again as a new request, so a form is never sent twice.</li>
+<li>It only reloads the site's own pages after the certificate checks passed.</li>
+<li>It waits while you are using the window.</li>
+</ul>
+<p>A site kept open is open to anyone at the computer: lock your screen when you leave.</p>
+<h2>What is kept when a site closes</h2>
+<table>
+<tr><th>Choice (Privacy &amp; storage)</th><th>Kept</th><th>Use for</th></tr>
+<tr><td>Keep nothing (the default)</td><td>Nothing. You sign in each time.</td><td>Banks and cards</td></tr>
+<tr><td>Keep site data, not cookies</td><td>Site settings and layouts; you still sign in each time.</td><td>Webull chart layouts</td></tr>
+<tr><td>Keep everything</td><td>Cookies too, so "remember this device" works.</td><td>Sites that ask for a code on every new device</td></tr>
+</table>
+<p>With "Encrypt kept site data" (Security &gt; Settings, on by default), kept data is stored only as an fcrypt-encrypted file, with the site's data key from the password database. While the site is open it is unpacked to a memory folder, and it is packed, encrypted and wiped when the site closes.</p>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

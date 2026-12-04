@@ -1,0 +1,43 @@
+# DataReel Secure Browser administrator policy
+#
+# Copy to policy.cfg in the program folder (next to sbrowser) to set
+# values for every user. Values here override the user's own
+# settings.cfg. Keep the program folder writable only by administrators.
+
+# Users cannot add, change or remove sites (site settings are read only)
+lock_sites = 0
+# Read the site profiles from this folder instead of the user's folder
+# (an administrator-managed folder, for example /opt/sbrowser/sites)
+sites_dir =
+# Users cannot change these settings in Security > Settings
+lock_settings = 0
+
+# CVE check
+cve_check_at_start = 1
+cve_online = 1
+enforce_baseline = 1
+# Do not open sites while the web engine has a known CVE with a CVSS
+# score at or above this value (0 turns this off)
+block_cvss = 9.0
+
+audit_log = 1
+# Extra CA certificates (PEM) for the DataReel TLS check, for example a
+# corporate inspection proxy's CA. Empty: the system store only.
+ca_file =
+tls_timeout = 15
+
+# The browser's password database (EPDB). Empty: vault/sbrowser.ehd in
+# the user's folder.
+vault_file =
+# Encrypt every site's kept data with fcrypt, with a key per site from
+# the password database
+encrypt_site_data = 1
+# Keep the master password in memory for this many idle minutes (0: ask
+# each time a site opens, at most 240)
+vault_unlock_minutes = 0
+# Default user agent for sites without their own (empty: the engine's)
+# user_agent =
+
+# fcrypt, fdecrypt and epdb_auth_tool have no setting: only the
+# installed programs are used, /usr/bin (owned by root) on Linux and the
+# DataReel folders in Program Files on Windows.

@@ -1,0 +1,245 @@
+<!doctype html>
+<!-- Generated from templates/newapp/README.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Start a new application from templates/newapp: the steps, where code goes and MDI applications.">
+<title>New application template | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html" aria-current="page">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>New application template</h1>
+<p class="dr-lead">Start a new application from templates/newapp: the steps, where code goes and MDI applications.</p>
+<p>A minimal GUI application built on the drdeskfw framework library. It has
+a main frame with File, View and Help menus, a status bar and a text
+window. Copy it to start a new application.</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>drapp.h</code></td>
+<td>Window and menu IDs, the config, main frame and application classes</td>
+</tr>
+<tr>
+<td><code>drapp.cpp</code></td>
+<td>The program name, version and file names, the frame's menus and windows, and <code>IMPLEMENT_APP()</code></td>
+</tr>
+<tr>
+<td><code>drapp.rc</code></td>
+<td>Windows resources: the <code>drapp</code> icon and the wxWidgets resources</td>
+</tr>
+<tr>
+<td><code>icons/</code></td>
+<td><code>drapp.ico</code>, the Windows .exe icon (the DataReel atom)</td>
+</tr>
+<tr>
+<td><code>CMakeLists.txt</code></td>
+<td><code>drdesk_add_app(newapp SOURCES drapp.cpp)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="starting-a-new-application">Starting a new application</h2>
+<ol>
+<li>
+<p>Copy the directory next to the other applications, for example:</p>
+<pre><code>cp -r templates/newapp myapp
+</code></pre>
+</li>
+<li>
+<p>In <code>myapp/CMakeLists.txt</code>, change the target name <code>newapp</code> to <code>myapp</code>.
+    This is the name of the executable.</p>
+</li>
+<li>
+<p>In the top-level <code>CMakeLists.txt</code>, add the directory after the other
+    applications:</p>
+<pre><code>add_subdirectory(myapp)
+</code></pre>
+</li>
+<li>
+<p>In the <code>drappProgramConfig</code> constructor in <code>myapp/drapp.cpp</code>, set
+    <code>ProgramName</code> (the window title, status text and About box),
+    <code>VersionString</code> and <code>VersionNumber</code>, <code>envSetting</code>, the default config
+    and log file names, and the frame size.</p>
+</li>
+<li>
+<p>The window icon is the DataReel atom (<code>GetAppIcons()</code> returns
+    <code>drdeskfw::DataReelIcons()</code>). For the new application's own icon,
+    replace <code>icons/drapp.ico</code> and return its PNG images from
+    <code>GetAppIcons()</code> with <code>drdeskfw::IconBundleFromPNG()</code> (<code>docs/drdeskfw.md</code>,
+    "Program icons").</p>
+</li>
+<li>
+<p>Build as usual:</p>
+<pre><code>cmake -S . -B build
+cmake --build build
+</code></pre>
+</li>
+</ol>
+<h2 id="where-application-code-goes">Where application code goes</h2>
+<p><code>drdeskfw::App</code> and <code>drdeskfw::MainFrame</code> call virtual hooks that the
+application overrides:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Hook</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>App::CreateProgramConfig()</code></td>
+<td>Return the application's config class</td>
+</tr>
+<tr>
+<td><code>App::CreateMainFrame()</code></td>
+<td>Return the application's main frame</td>
+</tr>
+<tr>
+<td><code>App::CreateMDIFrame()</code></td>
+<td>Return an MDI main frame instead (applications with several documents)</td>
+</tr>
+<tr>
+<td><code>App::GetAppIcons()</code></td>
+<td>Return the frame icons (the DataReel atom by default)</td>
+</tr>
+<tr>
+<td><code>App::GetSplashBitmap()</code></td>
+<td>Return a PNG name in <code>bitmaps/</code> to show a splash screen</td>
+</tr>
+<tr>
+<td><code>MainFrame::AddFileMenuItems()</code></td>
+<td>Add File menu items ahead of Exit</td>
+</tr>
+<tr>
+<td><code>MainFrame::AddMenus()</code></td>
+<td>Add menus between File and Help</td>
+</tr>
+<tr>
+<td><code>MainFrame::AddHelpMenuItems()</code></td>
+<td>Add Help menu items ahead of About</td>
+</tr>
+<tr>
+<td><code>MainFrame::CreateFrameWindows()</code></td>
+<td>Create windows and panels and start services</td>
+</tr>
+<tr>
+<td><code>MainFrame::OnExitProgram()</code></td>
+<td>Stop services before File &gt; Exit closes the frame</td>
+</tr>
+<tr>
+<td><code>MainFrame::OnCloseFrame()</code></td>
+<td>Stop and join server threads whenever the frame closes (File &gt; Exit, the window manager, or SIGTERM on Linux)</td>
+</tr>
+<tr>
+<td><code>MainFrame::GetAboutText()</code></td>
+<td>Change the Help &gt; About text</td>
+</tr>
+</tbody>
+</table>
+<p>Menu and control IDs start at <code>drdeskfw::ID_USER_FIRST</code>. Worker threads
+must not call wxWidgets GUI functions; use <code>drdeskfw::PostText()</code> to add
+text to a window from a thread.</p>
+<h2 id="applications-with-several-documents">Applications with several documents</h2>
+<p>An application with several document windows returns a
+<code>drdeskfw::MDIFrame</code> from <code>App::CreateMDIFrame()</code> instead of a
+<code>MainFrame</code>. Each document is a <code>drdeskfw::DocFrame</code> that holds a
+<code>drdeskfw::GridWindow</code> and its own print settings; the frame's
+<code>AddDocument()</code> shows it. <code>MDIFrame</code> has the same hooks as <code>MainFrame</code>
+plus <code>AddToolBarTools()</code>, and its <code>CreateViewMenu()</code> and
+<code>CreatePrintMenu()</code> add the grid display and printing menus. The
+<code>mdigrid</code> sample shows all of this.</p>
+<h2 id="where-the-old-framework-modules-went">Where the old framework modules went</h2>
+<p>The old <code>drapp</code> template had a placeholder file for each part of an
+application. The parts that every application needs are now drdeskfw
+classes:</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Old module</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p_config</code></td>
+<td><code>drdeskfw::ProgramConfig</code></td>
+</tr>
+<tr>
+<td><code>winapp</code></td>
+<td><code>drdeskfw::App</code></td>
+</tr>
+<tr>
+<td><code>m_frame</code>, <code>statbar</code></td>
+<td><code>drdeskfw::MainFrame</code> or <code>drdeskfw::MDIFrame</code></td>
+</tr>
+<tr>
+<td><code>m_tbar</code></td>
+<td><code>MDIFrame::AddToolBarTools()</code></td>
+</tr>
+<tr>
+<td><code>m_doc</code></td>
+<td><code>drdeskfw::DocFrame</code></td>
+</tr>
+<tr>
+<td><code>m_grid</code></td>
+<td><code>drdeskfw::GridWindow</code> and <code>GridStyle</code></td>
+</tr>
+<tr>
+<td><code>mswprint</code></td>
+<td><code>drdeskfw::GridPrintout</code>, <code>PrintGrid()</code>, <code>PreviewGrid()</code>, <code>PrinterSetup()</code></td>
+</tr>
+<tr>
+<td><code>mswpage</code></td>
+<td><code>drdeskfw::PageSetupDialog</code></td>
+</tr>
+<tr>
+<td><code>st_frame</code></td>
+<td><code>drdeskfw::StatusFrame</code></td>
+</tr>
+<tr>
+<td><code>st_panel</code></td>
+<td><code>drdeskfw::StatusPanel</code></td>
+</tr>
+<tr>
+<td><code>startdoc</code></td>
+<td><code>drdeskfw::StartDocument()</code> and <code>LaunchURL()</code></td>
+</tr>
+<tr>
+<td><code>m_text</code></td>
+<td><code>drdeskfw::TextWindow</code></td>
+</tr>
+<tr>
+<td><code>m_thread</code>, <code>g_thread</code></td>
+<td><code>std::thread</code> and <code>drdeskfw::PostText()</code></td>
+</tr>
+</tbody>
+</table>
+<p>The PostScript, text, HTML and line printer modules (<code>psprint</code>,
+<code>pspage</code>, <code>txtprint</code>, <code>htmprint</code>, <code>lprinter</code>, <code>lp_panel</code>) are not
+carried over: <code>GridPrintout</code> prints through wxWidgets on every
+platform. The other placeholders (panels, dialogs, import and export,
+database functions) are application specific and belong in each
+application.</p>
+<p>Further source files can be listed in <code>CMakeLists.txt</code> after
+<code>drapp.cpp</code>, or included at the end of <code>drapp.cpp</code> like the other
+applications do.</p>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>

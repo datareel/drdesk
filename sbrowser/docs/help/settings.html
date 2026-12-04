@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings Reference - DataReel Secure Browser 1.4 Help</title>
+<link rel="stylesheet" href="help.css">
+<script>if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+</head><body><div class="help-wrap">
+<p class="help-top">DataReel Secure Browser 1.4 help, installed with the program</p>
+<h1 class="help-title">Settings Reference</h1>
+<article class="dr2-doc">
+<h2>Security &gt; Settings</h2>
+<table>
+<tr><th>Setting</th><th>What it does</th></tr>
+<tr><td>Check when the launcher starts</td><td>Runs the CVE check at start-up.</td></tr>
+<tr><td>Ask OSV.dev and the NVD</td><td>The online part of the CVE check (sends component names and versions only).</td></tr>
+<tr><td>Refuse to open sites when a component is older than the baseline</td><td>Keeps sites closed until the system is updated.</td></tr>
+<tr><td>Refuse to open sites if the web engine has a CVE scored at least</td><td>CVSS score, 9.0 by default; 0 turns it off.</td></tr>
+<tr><td>Encrypt kept site data</td><td>Kept site data is stored only encrypted with fcrypt.</td></tr>
+<tr><td>Keep the master password for</td><td>Idle minutes to keep it (0: ask each time), or "Keep it until I quit the launcher".</td></tr>
+<tr><td>Show the page's address in site windows</td><td>The full address next to the toolbar (off: only the host).</td></tr>
+<tr><td>Default user agent</td><td>What sites are told about the browser; empty: the engine's own.</td></tr>
+<tr><td>Extra CA file, Timeout</td><td>For the DataReel TLS check (a company certificate authority).</td></tr>
+<tr><td>Write an audit log</td><td>Site, host names and events, never full addresses.</td></tr>
+</table>
+<p>Settings your administrator set (policy.cfg) cannot be changed and say so.</p>
+<h2>Site settings</h2>
+<table>
+<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+<tr><td>Sign out after idle</td><td>10 minutes</td><td>Closes the site when unused; 0 off.</td></tr>
+<tr><td>Keep this site open</td><td>off</td><td>No idle sign-out.</td></tr>
+<tr><td>Reload the page every</td><td>off</td><td>1, 5, 10, 15, 30 minutes or 1 hour.</td></tr>
+<tr><td>Folder</td><td>top level</td><td>Launcher folder, for example Banking or Brokerage/Retirement.</td></tr>
+<tr><td>Allowed hosts</td><td>the start page's host</td><td>Hosts the window may show.</td></tr>
+<tr><td>Frame-only hosts</td><td></td><td>Hosts allowed only inside the site's pages.</td></tr>
+<tr><td>Certificate pins</td><td></td><td>SHA-256 fingerprints; one must match.</td></tr>
+<tr><td>DataReel TLS check</td><td>on</td><td>Checks the certificate before the site opens.</td></tr>
+<tr><td>Links</td><td></td><td>The site's pages for the Links menu.</td></tr>
+<tr><td>Storage</td><td>Keep nothing</td><td>Keep nothing, keep site data, or keep everything.</td></tr>
+<tr><td>User agent</td><td>the default</td><td>For sites that check the browser (Chase).</td></tr>
+<tr><td>Clear the clipboard when the site closes</td><td>on</td><td></td></tr>
+<tr><td>Keep the window out of screenshots</td><td>on</td><td>Windows 10 2004 and later.</td></tr>
+<tr><td>Features</td><td>JavaScript on, the rest off</td><td>Pop-ups, downloads, clipboard, WebRTC, camera and microphone, notifications, location, full screen.</td></tr>
+<tr><td>User name, Password</td><td></td><td>Kept in the password database.</td></tr>
+<tr><td>Fill in automatically</td><td>on</td><td>Types the saved sign-in as its fields appear.</td></tr>
+<tr><td>Allow certificate sign-in</td><td>off</td><td>Smart card or YubiKey PIV certificate.</td></tr>
+<tr><td>Allow sign-in with a security key</td><td>off</td><td>FIDO2 or U2F key, such as a YubiKey.</td></tr>
+<tr><td>Another EPDB database, Record</td><td></td><td>Advanced: sign in from a record in another database.</td></tr>
+</table>
+</article>
+<p class="help-nav"><a href="index.html">Help contents</a></p>
+</div></body></html>

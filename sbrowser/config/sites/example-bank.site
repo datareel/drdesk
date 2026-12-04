@@ -1,0 +1,34 @@
+# DataReel Secure Browser site profile: a bank (template)
+#
+# Copy to <id>.site (id: lower case letters, digits, - or _), set the
+# name, start URL and the bank's host names, or add the site from the
+# launcher (File > Add Site). Nothing is kept between sessions.
+name = Example Bank
+start_url = https://www.example.com/
+icon =
+allowed_hosts = example.com, *.example.com
+frame_hosts =
+cert_pins =
+idle_minutes = 10
+keep_open = 0
+reload_minutes = 0
+folder = Banking
+storage = ephemeral
+tls_precheck = 1
+allow_javascript = 1
+allow_popups = 0
+allow_downloads = 0
+allow_js_clipboard = 0
+allow_webrtc = 0
+allow_media_devices = 0
+allow_notifications = 0
+allow_geolocation = 0
+allow_fullscreen = 0
+block_screen_capture = 1
+clear_clipboard_on_close = 1
+user_agent =
+vault_login = 0
+epdb_database =
+epdb_record =
+login_user_selector =
+login_pass_selector =
