@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -224,6 +224,20 @@ bool WinApp::OnInit()
     return false;
   }
   if(g_settings.audit_log) sbpolicy::AuditOpen(ToStd(g_paths.logFile));
+
+  // 12/04/2026: the sites that come with the browser (default-sites in
+  // the program folder, such as Claude Code) are added to the user's
+  // own sites once. Not with an administrator's site folder or locked
+  // sites: the administrator chooses those sites.
+  if(!IsSiteMode() && g_settings.sites_dir.empty() && !g_settings.lock_sites) {
+    std::vector<std::string> added, errors;
+    sbpolicy::SeedDefaultSites(ToStd(g_paths.programDir + wxFILE_SEP_PATH + "default-sites"),
+			       ToStd(g_paths.sitesDir),
+			       ToStd(g_paths.userDir + wxFILE_SEP_PATH + "default-sites-added.txt"),
+			       added, errors);
+    for(const auto &id : added) sbpolicy::Audit(id, "default site added");
+    for(const auto &e : errors) sbpolicy::Audit("", "default site not added: " + e);
+  }
 
   if(IsSiteMode()) {
     if(!sbpolicy::IsValidSiteId(ToStd(siteId))) return false;

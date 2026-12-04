@@ -230,6 +230,11 @@ change the program, the manifest or the policy. Users start
 <td>Minimum versions for the offline CVE check</td>
 </tr>
 <tr>
+<td><code>default-sites/</code></td>
+<td>program folder</td>
+<td>Sites added to each user's sites once, when the launcher first starts (Claude Code); not with <code>sites_dir</code> or <code>lock_sites</code></td>
+</tr>
+<tr>
 <td><code>policy.cfg</code></td>
 <td>program folder</td>
 <td>Administrator settings; override the user's (<code>policy.cfg.sample</code> lists them)</td>
@@ -243,6 +248,11 @@ change the program, the manifest or the policy. Users start
 <td><code>sites/&lt;id&gt;.site</code></td>
 <td>same</td>
 <td>One file per site (or the administrator's <code>sites_dir</code>)</td>
+</tr>
+<tr>
+<td><code>default-sites-added.txt</code></td>
+<td>same</td>
+<td>IDs of the default sites already added, so a removed one is not added again</td>
 </tr>
 <tr>
 <td><code>profiles/</code></td>
@@ -331,6 +341,16 @@ bank template and a Webull profile.</p>
 <td>Links: <code>Name|https://...</code> on the allowed hosts (Gmail, Drive and Calendar on one Google site). They open in the site's window with its session: from the Links menu and toolbar button there, or the launcher icon's right-click Links menu (an open site goes to the link; a closed one opens at it). A link whose host is no longer allowed is dropped</td>
 </tr>
 <tr>
+<td><code>recent_pages</code></td>
+<td>0</td>
+<td>The site window's Recent menu: remember this many pages (at most 20, 0 off), newest first, to open them again after the window closes or the computer restarts. Kept with the site's data (encrypted with it), as <code>https://host/path</code> without the query or fragment, so only a site that keeps data keeps the list between sessions</td>
+</tr>
+<tr>
+<td><code>recent_paths</code></td>
+<td></td>
+<td>Only pages whose path starts with one of these, such as <code>/code/session_, /chat/</code>; empty for every page of the site</td>
+</tr>
+<tr>
 <td><code>folder</code></td>
 <td></td>
 <td>Launcher folder, such as <code>Banking</code> or <code>Brokerage/Retirement</code>; empty for the top level</td>
@@ -397,6 +417,14 @@ bank template and a Webull profile.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="claude-code">Claude Code</h2>
+<p>The browser ships a <strong>Claude Code</strong> site (<code>config/default-sites/claude-code.site</code>)
+for Claude Code on the web, its Remote Control sessions and Claude
+chats, and the launcher adds it once. It stays signed in (<code>keep-all</code>,
+encrypted at rest), allows <code>claude.ai</code>, the Claude documentation,
+Google sign-in and <code>github.com</code>, and keeps a Recent menu of the last 20
+sessions and chats. <a href="sbrowser_claude_code.html">docs/claude-code.md</a> lists each setting and what it
+gives up against a bank site.</p>
 <h2 id="folders">Folders</h2>
 <p>Sites can be grouped in folders, and folders in folders (up to 8
 deep). The launcher shows the folder's sub-folders as folder tiles,

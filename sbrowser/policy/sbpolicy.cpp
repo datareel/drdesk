@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -61,7 +61,7 @@ namespace fs = std::filesystem;
 
 namespace sbpolicy {
 
-static const char *kVersion = "1.4.0";
+static const char *kVersion = "1.5.0";
 
 const char *Version() { return kVersion; }
 
@@ -439,7 +439,142 @@ bool ValidateProfile(const SiteProfile &p, std::string &err)
       return false;
     }
   }
+  if(p.recent_pages < 0 || p.recent_pages > kMaxRecentPages) {
+    err = "Recent pages: 0 (off) to " + std::to_string(kMaxRecentPages);
+    return false;
+  }
+  if(p.recent_paths.size() > (size_t)kMaxRecentPaths) {
+    err = "Recent pages: at most " + std::to_string(kMaxRecentPaths) + " paths";
+    return false;
+  }
+  for(const auto &r : p.recent_paths) {
+    if(!ValidRecentPath(r)) {
+      err = "Recent page path \"" + r + "\": a path that starts with /, with letters, "
+	"digits and - . _ ~ / %, at most 128 characters";
+      return false;
+    }
+  }
   return true;
+}
+
+// ------------------------------------------------------------------
+// Recent pages (12/04/2026)
+// ------------------------------------------------------------------
+bool ValidRecentPath(const std::string &r)
+{
+  if(r.empty() || r[0] != '/' || r.size() > 128) return false;
+  for(unsigned char c : r) {
+    if(!std::isalnum(c) && !strchr("-._~/%", c)) return false;
+  }
+  return true;
+}
+
+std::string RecentPageUrl(const SiteProfile &p, const std::string &url)
+{
+  if(p.recent_pages <= 0 || url.size() > 2048) return std::string();
+  Verdict v = CheckNavigation(p, url, true);
+  if(!v.allowed || v.host.empty() || url.compare(0, 8, "https://") != 0) return std::string();
+  // The path: from the first "/" after the host to the query or fragment
+  size_t at = url.find_first_of("/?#", 8);
+  std::string path = "/";
+  if(at != std::string::npos && url[at] == '/') {
+    size_t end = url.find_first_of("?#", at);
+    path = url.substr(at, end == std::string::npos ? std::string::npos : end - at);
+  }
+  if(!p.recent_paths.empty()) {
+    bool match = false;
+    for(const auto &r : p.recent_paths) {
+      if(path.compare(0, r.size(), r) == 0) match = true;
+    }
+    if(!match) return std::string();
+  }
+  std::string h = v.host, err;
+  if(!NormalizeHostRule(h, err) || h[0] == '*') return std::string();
+  return "https://" + h + path;
+}
+
+static std::string one_line_title(const std::string &t)
+// Control characters (tabs and new lines too) become spaces; at most
+// 120 bytes, not cut inside a UTF-8 character
+{
+  std::string s;
+  for(unsigned char c : t) s += (c < 0x20 || c == 0x7f) ? ' ' : (char)c;
+  s = trim(s);
+  if(s.size() > 120) {
+    size_t n = 120;
+    while(n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) n--;
+    s = trim(s.substr(0, n));
+  }
+  return s;
+}
+
+bool AddRecentPage(const SiteProfile &p, std::vector<RecentPage> &list,
+		   const std::string &url, const std::string &title, int64_t now)
+{
+  std::string u = RecentPageUrl(p, url);
+  if(u.empty()) return false;
+  std::string t = one_line_title(title);
+  if(!list.empty() && list[0].url == u && (t.empty() || list[0].title == t)) return false;
+  RecentPage page;
+  page.url = u;
+  page.time = now;
+  for(auto it = list.begin(); it != list.end(); ++it) {
+    if(it->url == u) {
+      page.title = it->title; // Kept until the page shows its own
+      list.erase(it);
+      break;
+    }
+  }
+  if(!t.empty()) page.title = t;
+  list.insert(list.begin(), page);
+  if(list.size() > (size_t)p.recent_pages) list.resize(p.recent_pages);
+  return true;
+}
+
+std::string RecentFileName(const std::string &profile_dir)
+{
+  return (fs::path(profile_dir) / "sbrowser-recent.txt").string();
+}
+
+std::vector<RecentPage> LoadRecentPages(const SiteProfile &p, const std::string &file_name)
+{
+  std::vector<RecentPage> list;
+  std::error_code ec;
+  auto size = fs::file_size(file_name, ec);
+  if(ec || size > 256 * 1024 || p.recent_pages <= 0) return list;
+  std::ifstream in(file_name, std::ios::binary);
+  std::string line;
+  while(std::getline(in, line) && list.size() < (size_t)p.recent_pages) {
+    if(!line.empty() && line.back() == '\r') line.pop_back();
+    // time <tab> url <tab> title
+    size_t t1 = line.find('\t');
+    if(t1 == std::string::npos) continue;
+    size_t t2 = line.find('\t', t1 + 1);
+    if(t2 == std::string::npos) continue;
+    RecentPage page;
+    char *end = nullptr;
+    std::string ts = line.substr(0, t1);
+    long long n = strtoll(ts.c_str(), &end, 10);
+    if(ts.empty() || *end || n < 0) continue;
+    page.time = n;
+    page.url = line.substr(t1 + 1, t2 - t1 - 1);
+    if(RecentPageUrl(p, page.url) != page.url) continue;
+    page.title = one_line_title(line.substr(t2 + 1));
+    bool dup = false;
+    for(const auto &e : list) if(e.url == page.url) dup = true;
+    if(!dup) list.push_back(page);
+  }
+  return list;
+}
+
+bool SaveRecentPages(const std::string &file_name, const std::vector<RecentPage> &list,
+		     std::string &err)
+{
+  std::ostringstream s;
+  for(const auto &page : list) {
+    s << page.time << "\t" << page.url << "\t" << one_line_title(page.title) << "\n";
+  }
+  return write_file_atomic(file_name, s.str(), err);
 }
 
 bool ValidateLink(const SiteProfile &p, SiteLink &l, std::string &err)
@@ -751,6 +886,8 @@ bool LoadSite(const std::string &file_name, SiteProfile &p, std::string &err)
   p.epdb_record = cfg.GetString("epdb_record");
   p.login_user_selector = cfg.GetString("login_user_selector");
   p.login_pass_selector = cfg.GetString("login_pass_selector");
+  p.recent_pages = parse_int(cfg, "recent_pages", 0, 0, kMaxRecentPages);
+  p.recent_paths = split_list(cfg.GetString("recent_paths"));
   if(!ValidateProfile(p, err)) {
     err = file_name + ": " + err;
     return false;
@@ -809,6 +946,8 @@ bool SaveSite(const std::string &dir, const SiteProfile &p, std::string &err)
   s
     << "allow_client_cert = " << b(p.allow_client_cert) << "\n"
     << "allow_security_key = " << b(p.allow_security_key) << "\n"
+    << "recent_pages = " << p.recent_pages << "\n"
+    << "recent_paths = " << join_list(p.recent_paths) << "\n"
     << "epdb_database = " << p.epdb_database << "\n"
     << "epdb_record = " << p.epdb_record << "\n"
     << "login_user_selector = " << p.login_user_selector << "\n"
@@ -852,6 +991,66 @@ std::vector<SiteProfile> LoadSites(const std::string &dir, std::vector<std::stri
     return lower(a.name) < lower(b.name);
   });
   return sites;
+}
+
+bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_dir,
+		      const std::string &seeded_file, std::vector<std::string> &added,
+		      std::vector<std::string> &errors)
+{
+  std::error_code ec;
+  if(!fs::is_directory(default_dir, ec)) return true;
+  std::vector<std::string> seeded;
+  {
+    auto size = fs::file_size(seeded_file, ec);
+    if(!ec && size <= 64 * 1024) {
+      std::ifstream in(seeded_file, std::ios::binary);
+      std::string line;
+      while(std::getline(in, line)) {
+	line = trim(line);
+	if(IsValidSiteId(line)) seeded.push_back(line);
+      }
+    }
+  }
+  auto known = [&seeded](const std::string &id) {
+    return std::find(seeded.begin(), seeded.end(), id) != seeded.end();
+  };
+  std::vector<std::string> files;
+  for(const auto &entry : fs::directory_iterator(default_dir, ec)) {
+    if(entry.is_regular_file(ec) && entry.path().extension() == ".site") {
+      files.push_back(entry.path().string());
+    }
+    if(files.size() >= 200) break;
+  }
+  std::sort(files.begin(), files.end());
+  bool changed = false;
+  for(const auto &f : files) {
+    std::string id = fs::path(f).stem().string();
+    if(!IsValidSiteId(id)) {
+      errors.push_back(f + ": file name is not a valid site id");
+      continue;
+    }
+    if(known(id)) continue;
+    // A site of the user's own with this id is never replaced
+    if(!fs::exists(SiteFileName(sites_dir, id), ec)) {
+      SiteProfile p;
+      std::string err;
+      if(!LoadSite(f, p, err) || !SaveSite(sites_dir, p, err)) {
+	errors.push_back(err);
+	continue;
+      }
+      added.push_back(id);
+    }
+    seeded.push_back(id);
+    changed = true;
+  }
+  if(!changed) return true;
+  std::string text, err;
+  for(const auto &id : seeded) text += id + "\n";
+  if(!write_file_atomic(seeded_file, text, err)) {
+    errors.push_back(err);
+    return false;
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------

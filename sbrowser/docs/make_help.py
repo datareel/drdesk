@@ -132,6 +132,15 @@ page("links.html", "Site Links and Launcher Icons for a Page", '''
 <li>A site can have up to 30 links. A link whose host is later removed from the allowed hosts is dropped.</li>
 <li>The part of an address after "?" or "#" is not kept when a page is added, so no session information is saved in the site file.</li>
 </ul>
+<h2>Recent pages</h2>
+<p>A site can remember the pages you opened last, so you can get back to them after the window closes or the computer restarts: the <b>Recent</b> menu and toolbar button in the site window, newest first. Turn it on in Site Settings &gt; Links: "Recent pages to remember" (up to 20) and, to list only some pages, "Only pages whose path starts with" (for example <code>/code/session_ /chat/</code>).</p>
+<ul>
+<li>The list is kept with the site's data, so it lasts between sessions only when the site keeps data (Privacy &amp; storage), and it is encrypted with that data while the site is closed.</li>
+<li>Only the page's address up to "?" or "#", and its title, are kept.</li>
+<li>Recent &gt; Clear Recent Pages empties it.</li>
+</ul>
+<h2>Claude Code</h2>
+<p>The browser comes with a <b>Claude Code</b> site for Claude Code on the web (claude.ai/code), its Remote Control sessions and Claude chats. It is added to your sites the first time the launcher starts; if you remove it, it is not added again. It stays signed in (its data is encrypted while it is closed), allows claude.ai, Google sign-in and github.com, and its Recent menu lists your last 20 sessions and chats. Sign in with your email and the code claude.ai shows, or with Google.</p>
 <h2>A launcher icon for a page</h2>
 <p>When you do want a separate icon (and a separate session), right click the address &gt; Add Launcher Icon for This Page, and choose <b>In All Sites</b>, the site's own folder, or <b>In a New Folder</b>. The new icon has a copy of the site's settings and starts at that page. Its sign-in is not copied: save the user name and password on its Sign-in tab. The launcher shows the new icon within a few seconds.</p>
 ''')

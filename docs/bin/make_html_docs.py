@@ -48,6 +48,10 @@ PAGES = [
      'settings and the password database.'),
     ('sbrowser/docs/security.md', 'sbrowser_security.html', 'Browser security', 'DataReel Secure Browser security design',
      'The Secure Browser design, threat model, architecture, CVE check and its limits.'),
+    ('sbrowser/docs/claude-code.md', 'sbrowser_claude_code.html', 'Claude Code site',
+     'Claude Code in the Secure Browser',
+     'The Claude Code default site: its hosts and settings, the Recent menu, default sites and the '
+     'security tradeoffs against a bank site.'),
     ('CHANGELOG.md', 'changelog.html', 'Changelog', 'Changelog',
      'What changed in each release and phase of DataReel Desktop.'),
 ]
@@ -55,7 +59,7 @@ LICENSE_PAGE = ('LICENSE', 'license.html', 'License', 'License',
                 'GNU Lesser General Public License version 3 or later.')
 
 # Linked from their parent page instead of the header, which has room for seven
-NOT_IN_NAV = ('sbrowser_security.html',)
+NOT_IN_NAV = ('sbrowser_security.html', 'sbrowser_claude_code.html')
 
 HEAD = '''<!doctype html>
 <!-- Generated from {src} by docs/bin/make_html_docs.py; edit that file, not this page -->

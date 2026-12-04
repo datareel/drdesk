@@ -128,9 +128,11 @@ change the program, the manifest or the policy. Users start
 | --- | --- | --- |
 | `sbrowser.manifest` | program folder | SHA-256 of the program files (written by the build and install) |
 | `baseline.cfg` | program folder | Minimum versions for the offline CVE check |
+| `default-sites/` | program folder | Sites added to each user's sites once, when the launcher first starts (Claude Code); not with `sites_dir` or `lock_sites` |
 | `policy.cfg` | program folder | Administrator settings; override the user's (`policy.cfg.sample` lists them) |
 | `settings.cfg` | `~/.sbrowser` or `%APPDATA%\sbrowser` | The user's settings (Security > Settings) |
 | `sites/<id>.site` | same | One file per site (or the administrator's `sites_dir`) |
+| `default-sites-added.txt` | same | IDs of the default sites already added, so a removed one is not added again |
 | `profiles/` | same | Kept site data, `<id>.profile.enc` (encrypted with fcrypt) |
 | `sbrowser.ehd`, `.ehx` | `~/.encrypted_password_database/docs` or `%USERPROFILE%\.encrypted_password_database\docs` | The password database (EPDB): one record per site. 1.4 copies one from the old place, `vault/` in the user folder, once and keeps the old files there as a backup |
 | `sbrowser.log` | same | Audit log |
@@ -156,6 +158,8 @@ bank template and a Webull profile.
 | `keep_open` | 0 | Keep the site open: no idle sign-out, whatever `idle_minutes` says |
 | `reload_minutes` | 0 | Load the page shown again every 1, 5, 10, 15, 30 or 60 minutes (0 off), for sites that sign out a session that has no activity |
 | `link1` ... `link30` | | Links: `Name|https://...` on the allowed hosts (Gmail, Drive and Calendar on one Google site). They open in the site's window with its session: from the Links menu and toolbar button there, or the launcher icon's right-click Links menu (an open site goes to the link; a closed one opens at it). A link whose host is no longer allowed is dropped |
+| `recent_pages` | 0 | The site window's Recent menu: remember this many pages (at most 20, 0 off), newest first, to open them again after the window closes or the computer restarts. Kept with the site's data (encrypted with it), as `https://host/path` without the query or fragment, so only a site that keeps data keeps the list between sessions |
+| `recent_paths` | | Only pages whose path starts with one of these, such as `/code/session_, /chat/`; empty for every page of the site |
 | `folder` | | Launcher folder, such as `Banking` or `Brokerage/Retirement`; empty for the top level |
 | `storage` | `ephemeral` | `ephemeral`, `keep-site-data` or `keep-all` |
 | `allow_javascript` | 1 | |
@@ -169,6 +173,16 @@ bank template and a Webull profile.
 | `allow_security_key` | 0 | Linux: security keys and passkeys on a USB key (FIDO2, U2F, a YubiKey) for the site's WebAuthn sign-in; off: the page sees no WebAuthn. Windows: WebView2's own WebAuthn, always on |
 | `epdb_database`, `epdb_record` | | Advanced: sign in from another EPDB database, the `.ehd` file and the record whose `username` and `password` fields are used (asks for that database's password) |
 | `login_user_selector`, `login_pass_selector` | | CSS selectors of the sign-in fields, empty to find them |
+
+## Claude Code
+
+The browser ships a **Claude Code** site (`config/default-sites/claude-code.site`)
+for Claude Code on the web, its Remote Control sessions and Claude
+chats, and the launcher adds it once. It stays signed in (`keep-all`,
+encrypted at rest), allows `claude.ai`, the Claude documentation,
+Google sign-in and `github.com`, and keeps a Recent menu of the last 20
+sessions and chats. [docs/claude-code.md](docs/claude-code.md) lists each setting and what it
+gives up against a bank site.
 
 ## Folders
 

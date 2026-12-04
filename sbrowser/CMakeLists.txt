@@ -275,6 +275,13 @@ foreach(f ${SB_SAMPLE_SITES})
   get_filename_component(n ${f} NAME)
   configure_file(${f} ${SB_BIN}/sample-sites/${n} COPYONLY)
 endforeach()
+# 12/04/2026: default sites, added to each user's sites once (Claude Code)
+file(GLOB SB_DEFAULT_SITES ${CMAKE_CURRENT_SOURCE_DIR}/config/default-sites/*.site)
+file(MAKE_DIRECTORY ${SB_BIN}/default-sites)
+foreach(f ${SB_DEFAULT_SITES})
+  get_filename_component(n ${f} NAME)
+  configure_file(${f} ${SB_BIN}/default-sites/${n} COPYONLY)
+endforeach()
 
 # ---------------------------------------------------------------------
 # Tests (no display needed)
@@ -298,6 +305,7 @@ install(TARGETS sbrowser sbrowser-app sbpolicy datareel
   ARCHIVE DESTINATION ${SB_INSTALL_DIR}/lib)
 install(FILES config/baseline.cfg config/policy.cfg.sample DESTINATION ${SB_INSTALL_DIR})
 install(FILES ${SB_SAMPLE_SITES} DESTINATION ${SB_INSTALL_DIR}/sample-sites)
+install(FILES ${SB_DEFAULT_SITES} DESTINATION ${SB_INSTALL_DIR}/default-sites)
 install(FILES ${SB_HELP_FILES} DESTINATION ${SB_INSTALL_DIR}/help)
 install(CODE "
   set(_dir \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${SB_INSTALL_DIR}\")

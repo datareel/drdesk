@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ---------- Include File Description and Details  ---------- //
@@ -95,6 +95,19 @@ struct SiteLink
 };
 const int kMaxSiteLinks = 30;
 
+// 12/04/2026: a page the site window remembers, so a session can be
+// opened again after the window closes or the computer restarts (a
+// Claude Code session, a conversation). Kept in the site's own data
+// folder, which is encrypted at rest with the site's kept data.
+struct RecentPage
+{
+  std::string url;   // https://host/path: no query or fragment
+  std::string title; // The page's title, at most 120 bytes, one line
+  int64_t time = 0;  // Last seen, seconds since 1970
+};
+const int kMaxRecentPages = 20;
+const int kMaxRecentPaths = 10;
+
 struct SBPOLICY_API SiteProfile
 {
   std::string id;        // File name: [a-z0-9_-], 1 to 40 characters
@@ -128,6 +141,12 @@ struct SBPOLICY_API SiteProfile
   std::string folder;
   // Saved as link1 = Name|URL ... link30
   std::vector<SiteLink> links;
+  // 12/04/2026: remember the last recent_pages pages (0 off, at most
+  // kMaxRecentPages) whose path starts with one of recent_paths (every
+  // page of the site if empty), for the site window's Recent menu.
+  // Only sites that keep data keep the list between sessions.
+  int recent_pages = 0;
+  std::vector<std::string> recent_paths; // "/code/session_", "/chat/"
   StorageMode storage = StorageMode::Ephemeral;
 
   bool tls_precheck = true;         // DataReel certificate check first
@@ -197,6 +216,29 @@ SBPOLICY_API bool NormalizeHostRule(std::string &s, std::string &err);
 // A link's name and address (trimmed); err says what is wrong
 SBPOLICY_API bool ValidateLink(const SiteProfile &p, SiteLink &l, std::string &err);
 
+// A recent_paths rule: "/" then letters, digits and - . _ ~ / %, at
+// most 128 characters
+SBPOLICY_API bool ValidRecentPath(const std::string &path);
+
+// The address a page is remembered by: https://host/path, without the
+// query or fragment (which can hold tokens). Empty if the site does not
+// remember pages, or the page is not on its allowed hosts or paths.
+SBPOLICY_API std::string RecentPageUrl(const SiteProfile &p, const std::string &url);
+// Puts the page first in the list (once), with its title, and keeps at
+// most p.recent_pages. False if the page is not remembered or nothing
+// changed.
+SBPOLICY_API bool AddRecentPage(const SiteProfile &p, std::vector<RecentPage> &list,
+				const std::string &url, const std::string &title,
+				int64_t now);
+// <profile dir>/sbrowser-recent.txt
+SBPOLICY_API std::string RecentFileName(const std::string &profile_dir);
+// Reads the list; every address is checked again against the profile,
+// so a changed file cannot add another host's page. Missing: empty.
+SBPOLICY_API std::vector<RecentPage> LoadRecentPages(const SiteProfile &p,
+						     const std::string &file_name);
+SBPOLICY_API bool SaveRecentPages(const std::string &file_name,
+				  const std::vector<RecentPage> &list, std::string &err);
+
 // Checks every field; err says which one is wrong
 SBPOLICY_API bool ValidateProfile(const SiteProfile &p, std::string &err);
 
@@ -241,6 +283,16 @@ SBPOLICY_API bool DeleteSite(const std::string &dir, const std::string &id,
 // or validate are reported in errors and left out.
 SBPOLICY_API std::vector<SiteProfile> LoadSites(const std::string &dir,
 						std::vector<std::string> &errors);
+
+// 12/04/2026: the sites that come with the browser (default-sites in
+// the program folder). Each *.site file there that loads and validates
+// is copied into sites_dir once: its id is then written to
+// seeded_file, so a default site the user removed or renamed is not
+// added again, and a site of the user's with the same id is never
+// replaced. added: the ids copied now; errors: files left out.
+SBPOLICY_API bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_dir,
+				   const std::string &seeded_file, std::vector<std::string> &added,
+				   std::vector<std::string> &errors);
 
 // ------------------------------------------------------------------
 // Application settings

@@ -187,6 +187,21 @@ is typing, and is logged.</p>
     relying party refused, and no WebAuthn with the setting off. 1.3.2
     signed in to Google with a real YubiKey on RHEL 10 (12/03/2026).</li>
 </ul>
+<h2 id="default-sites-and-recent-pages-12042026">Default sites and recent pages (12/04/2026)</h2>
+<p><code>default-sites/</code> in the program folder (owned by root, like the rest of
+it) holds sites the launcher copies into the user's sites once: each
+file is loaded and validated like an imported site, a user's site with
+the same ID is never replaced, and the IDs added are kept in the user
+folder so a removed default is not added again. Nothing is added when
+the administrator sets <code>sites_dir</code> or <code>lock_sites</code>. The one default,
+Claude Code, and its tradeoffs against a bank site are in
+<a href="sbrowser_claude_code.html">claude-code.md</a>.</p>
+<p>A site with <code>recent_pages</code> keeps its last pages in
+<code>sbrowser-recent.txt</code> in its own data folder, so the list is encrypted
+and wiped with the site's data. Only <code>https://host/path</code> and the page
+title are kept (no query or fragment), and every address read back is
+checked against the site's hosts and <code>recent_paths</code> before it is shown
+or opened.</p>
 <h2 id="the-password-database">The password database</h2>
 <ul>
 <li>One EPDB database for all sites (<code>sbrowser.ehd</code> in

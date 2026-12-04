@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -150,6 +150,9 @@ BEGIN_EVENT_TABLE(SiteFrame, drdeskfw::MainFrame)
   EVT_MENU_RANGE(SB_NAV_LINK_FIRST, SB_NAV_LINK_LAST, SiteFrame::OnLink)
   EVT_MENU(SB_NAV_LINK_ADD, SiteFrame::OnAddLink)
   EVT_TOOL(SB_NAV_LINKS, SiteFrame::OnLinksTool)
+  EVT_MENU_RANGE(SB_NAV_RECENT_FIRST, SB_NAV_RECENT_LAST, SiteFrame::OnRecent)
+  EVT_MENU(SB_NAV_RECENT_CLEAR, SiteFrame::OnRecentClear)
+  EVT_TOOL(SB_NAV_RECENT, SiteFrame::OnRecentTool)
   EVT_CLOSE(SiteFrame::OnClose)
 END_EVENT_TABLE()
 
@@ -207,6 +210,90 @@ void SiteFrame::AddMenus(wxMenuBar *menuBar)
   linksMenu = new wxMenu;
   FillLinksMenu(linksMenu);
   menuBar->Append(linksMenu, "&Links");
+  if(site.recent_pages > 0) {
+    recent = sbpolicy::LoadRecentPages(site, ToStd(sbpolicy::RecentFileName(ToStd(profileDir))));
+    recentMenu = new wxMenu;
+    FillRecentMenu(recentMenu);
+    menuBar->Append(recentMenu, "&Recent");
+  }
+}
+
+// --------------------------------------------------------------
+// Recent pages (12/04/2026)
+// --------------------------------------------------------------
+// The site's last pages on its recent paths (Claude Code sessions,
+// conversations), newest first, kept in the site's data folder: with
+// keep-site-data or keep-all they are there after the window closes
+// or the computer restarts, encrypted with the rest of the site's
+// data while the site is closed. Only the address without its query
+// and fragment, and the page title, are kept; nothing goes to the
+// audit log.
+void SiteFrame::FillRecentMenu(wxMenu *m)
+{
+  for(size_t i = 0; i < recent.size() && i < (size_t)sbpolicy::kMaxRecentPages; i++) {
+    wxString name = FromStd(recent[i].title);
+    if(name.IsEmpty()) name = FromStd(recent[i].url);
+    if(name.length() > 70) name = name.Left(67) + "...";
+    name.Replace("&", "&&");
+    m->Append(SB_NAV_RECENT_FIRST + (int)i, name, FromStd(recent[i].url));
+  }
+  if(recent.empty()) m->Append(wxID_ANY, "(No recent pages)")->Enable(false);
+  else {
+    m->AppendSeparator();
+    m->Append(SB_NAV_RECENT_CLEAR, "&Clear Recent Pages", "Forget the pages in this list");
+  }
+}
+
+void SiteFrame::RebuildRecent()
+{
+  if(!recentMenu) return;
+  while(recentMenu->GetMenuItemCount() > 0) {
+    recentMenu->Destroy(recentMenu->FindItemByPosition(0));
+  }
+  FillRecentMenu(recentMenu);
+}
+
+void SiteFrame::NoteRecentPage()
+// Called when a page loads, its title changes, and once a second:
+// single page sites (claude.ai) change the address without a load
+{
+  if(site.recent_pages <= 0 || !web || !startLoaded || closeStarted || !PageTrusted()) return;
+  std::string url = ToStd(web->GetCurrentURL());
+  std::string title = ToStd(pageTitle);
+  if(url == recentUrl && title == recentTitle) return;
+  recentUrl = url;
+  recentTitle = title;
+  if(!sbpolicy::AddRecentPage(site, recent, url, title, (int64_t)wxGetUTCTime())) return;
+  std::string err;
+  sbpolicy::SaveRecentPages(sbpolicy::RecentFileName(ToStd(profileDir)), recent, err);
+  RebuildRecent();
+}
+
+void SiteFrame::OnRecent(wxCommandEvent &event)
+{
+  int index = event.GetId() - SB_NAV_RECENT_FIRST;
+  if(index < 0 || index >= (int)recent.size() || !web) return;
+  if(!startLoaded || closeStarted || pinFailed) return;
+  std::string url = recent[index].url;
+  // Checked again: the list came from a file
+  if(sbpolicy::RecentPageUrl(site, url) != url) return;
+  sbpolicy::Audit(site.id, "recent page on " + sbpolicy::CheckNavigation(site, url, true).host);
+  web->LoadURL(FromStd(url));
+}
+
+void SiteFrame::OnRecentTool(wxCommandEvent &)
+{
+  wxMenu m;
+  FillRecentMenu(&m);
+  PopupMenu(&m);
+}
+
+void SiteFrame::OnRecentClear(wxCommandEvent &)
+{
+  recent.clear();
+  std::string err;
+  sbpolicy::SaveRecentPages(sbpolicy::RecentFileName(ToStd(profileDir)), recent, err);
+  RebuildRecent();
 }
 
 void SiteFrame::AddHelpMenuItems(wxMenu *menu)
@@ -248,6 +335,9 @@ void SiteFrame::CreateFrameWindows()
   tb->AddTool(SB_NAV_RELOAD, "Reload", wxNullBitmap, "Reload");
   tb->AddTool(SB_NAV_HOME, "Home", wxNullBitmap, "Start page");
   tb->AddTool(SB_NAV_LINKS, "Links", wxNullBitmap, "The site's pages, in this session");
+  if(site.recent_pages > 0) {
+    tb->AddTool(SB_NAV_RECENT, "Recent", wxNullBitmap, "Pages opened before, newest first");
+  }
   tb->AddSeparator();
   // Read only: the lock state and, with Settings > Show the page
   // address, the address. Right click: copy it, or add a launcher icon.
@@ -437,6 +527,7 @@ void SiteFrame::OnLoaded(wxWebViewEvent &event)
     tb->EnableTool(SB_NAV_BACK, web->CanGoBack());
     tb->EnableTool(SB_NAV_FORWARD, web->CanGoForward());
   }
+  NoteRecentPage();
   event.Skip();
 }
 
@@ -458,6 +549,7 @@ void SiteFrame::OnTitle(wxWebViewEvent &event)
   pageTitle = t.Left(120);
   SetTitle(PageName());
   if(!idleWarned) SetStatusText(PageName());
+  NoteRecentPage();
 }
 
 wxString SiteFrame::PageName() const
@@ -611,6 +703,7 @@ void SiteFrame::GoToLink(int index)
 
 void SiteFrame::OnGotoTimer(wxTimerEvent &)
 {
+  NoteRecentPage();
   wxString file = sbtools::GotoFile(profileDir);
   if(!wxFileName::FileExists(file)) return;
   wxString text;

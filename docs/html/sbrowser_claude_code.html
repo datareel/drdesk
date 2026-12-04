@@ -1,0 +1,248 @@
+<!doctype html>
+<!-- Generated from sbrowser/docs/claude-code.md by docs/bin/make_html_docs.py; edit that file, not this page -->
+<!-- Copyright (c) 2001-2026 DataReel Software Development -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Claude Code default site: its hosts and settings, the Recent menu, default sites and the security tradeoffs against a bank site.">
+<title>Claude Code in the Secure Browser | DataReel</title>
+<link rel="stylesheet" href="css/datareel.css">
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="images/datareel_icon_192.png">
+<link rel="apple-touch-icon" href="images/datareel_icon_apple_touch.png">
+<script src="js/datareel.js"></script>
+</head>
+<body class="dr-doc">
+<header class="dr-header">
+  <a class="dr-brand" href="index.html"><img class="dr-logo-light" src="images/datareel_logo.svg" alt="DataReel" width="173" height="48"><img class="dr-logo-dark" src="images/datareel_logo_dark.svg" alt="DataReel" width="173" height="48"><span>DataReel Desktop</span></a>
+  <nav class="dr-nav" aria-label="Documentation sections"><a href="index.html">Overview</a><a href="building.html">Building</a><a href="drdeskfw.html">Developer guide</a><a href="applications.html">Applications</a><a href="newapp.html">New app</a><a href="sbrowser.html">Secure Browser</a><a href="changelog.html">Changelog</a></nav>
+</header>
+<main class="dr-main">
+<h1>Claude Code in the Secure Browser</h1>
+<p class="dr-lead">The Claude Code default site: its hosts and settings, the Recent menu, default sites and the security tradeoffs against a bank site.</p>
+<p>The Secure Browser ships one default site, <strong>Claude Code</strong>
+(<code>config/default-sites/claude-code.site</code>), so Claude Code on the web
+(claude.ai/code), its Remote Control sessions and Claude chats can be
+used from a site window instead of Firefox or Chrome. The launcher adds
+it to the user's sites the first time it starts (see "Default sites"
+below). This page explains each setting and what it gives up against
+the banking profile.</p>
+<h2 id="what-the-site-allows">What the site allows</h2>
+<h3 id="hosts-the-window-may-show">Hosts the window may show</h3>
+<p>The host list only governs documents: the window's own page and its
+frames. Scripts, API calls, websockets (the live session stream), the
+CDN that serves claude.ai's code, avatars and images are subresources,
+which the browser does not filter by host (security.md, Limits 2). So
+the list holds only the hosts a person moves between.</p>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Host</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude.ai</code></td>
+<td>Claude, Claude Code, Remote Control sessions, the sign-in page. Email sign-in works: when the link in the email is opened in another browser, claude.ai shows a code to type into the site window.</td>
+</tr>
+<tr>
+<td><code>claude.com</code>, <code>*.claude.com</code></td>
+<td>Claude Code documentation (code.claude.com) and help pages (support.claude.com) that claude.ai links to</td>
+</tr>
+<tr>
+<td><code>accounts.google.com</code></td>
+<td>Continue with Google</td>
+</tr>
+<tr>
+<td><code>github.com</code></td>
+<td>Connecting GitHub (OAuth), installing the Claude GitHub App, and the pull requests and branches Claude opens</td>
+</tr>
+<tr>
+<td><code>challenges.cloudflare.com</code> (frames only)</td>
+<td>The bot check claude.ai can show in a frame</td>
+</tr>
+</tbody>
+</table>
+<p>Not listed, on purpose: <code>www.google.com</code> and other Google hosts, GitHub
+subdomains such as <code>gist.github.com</code>, and every other site. A link to
+one of them is blocked with "Blocked <em>host</em>" in the window; open it in
+another browser, or add the host in Site Settings.</p>
+<h3 id="settings">Settings</h3>
+<table class="dr-table">
+<thead>
+<tr>
+<th>Setting</th>
+<th>Claude Code</th>
+<th>Bank template</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>start_url</code></td>
+<td><code>https://claude.ai/code</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>storage</code></td>
+<td><code>keep-all</code></td>
+<td><code>ephemeral</code></td>
+<td>Stay signed in to Claude and GitHub across restarts. The kept data is encrypted with fcrypt while the site is closed (<code>encrypt_site_data</code>, on by default).</td>
+</tr>
+<tr>
+<td><code>idle_minutes</code></td>
+<td>60</td>
+<td>10</td>
+<td>Cloud and Remote Control sessions keep running when the window closes, so an idle close loses no work, and with <code>keep-all</code> the reopened window is still signed in.</td>
+</tr>
+<tr>
+<td><code>allow_popups</code></td>
+<td>1</td>
+<td>0</td>
+<td>GitHub sign-in and "open pull request" links open new windows; the browser loads them in the site's one window (Back returns).</td>
+</tr>
+<tr>
+<td><code>allow_downloads</code></td>
+<td>1</td>
+<td>0</td>
+<td>Files Claude makes. A save dialog asks each time; the site cannot choose the folder.</td>
+</tr>
+<tr>
+<td><code>allow_notifications</code></td>
+<td>1</td>
+<td>0</td>
+<td>A notice when a session finishes. The page must still ask, and the browser asks you once per session.</td>
+</tr>
+<tr>
+<td><code>clear_clipboard_on_close</code></td>
+<td>0</td>
+<td>1</td>
+<td>Code copied from Claude stays on the clipboard after the window closes.</td>
+</tr>
+<tr>
+<td><code>allow_security_key</code></td>
+<td>1</td>
+<td>0</td>
+<td>A security key or passkey for GitHub or Google sign-in (Linux; WebView2 has its own). Only for the site's own hosts.</td>
+</tr>
+<tr>
+<td><code>recent_pages</code>, <code>recent_paths</code></td>
+<td>20, <code>/code/session_ /chat/</code></td>
+<td>off</td>
+<td>The Recent menu (below).</td>
+</tr>
+<tr>
+<td><code>allow_js_clipboard</code></td>
+<td>0</td>
+<td>0</td>
+<td>Not needed: copy buttons write with a click, and Ctrl+V paste (screenshots too) gives the page what you pasted. Only page scripts reading the clipboard by themselves need it.</td>
+</tr>
+<tr>
+<td><code>block_screen_capture</code></td>
+<td>1</td>
+<td>1</td>
+<td>Unchanged. Screenshots of other windows still paste into Claude.</td>
+</tr>
+<tr>
+<td><code>tls_precheck</code></td>
+<td>1</td>
+<td>1</td>
+<td>Unchanged: DataReel checks claude.ai's certificate before the page loads.</td>
+</tr>
+<tr>
+<td><code>cert_pins</code></td>
+<td>none</td>
+<td>optional</td>
+<td>claude.ai's certificate is renewed every few months; a pin would stop the site after each renewal.</td>
+</tr>
+<tr>
+<td>WebRTC, camera and microphone, location, full screen</td>
+<td>0</td>
+<td>0</td>
+<td>Claude Code does not need them.</td>
+</tr>
+</tbody>
+</table>
+<p>File upload (the paperclip, drag and drop) needs no setting: file
+inputs open the system's file dialog, and only the file you choose is
+sent.</p>
+<h3 id="links">Links</h3>
+<p>Claude Code, New chat, Projects, Settings and GitHub pull requests are
+in the Links menu and the launcher icon's right-click menu.</p>
+<h2 id="the-recent-menu">The Recent menu</h2>
+<p>The site window remembers the last 20 pages whose path starts with
+<code>/code/session_</code> (Claude Code cloud and Remote Control sessions) or
+<code>/chat/</code> (conversations), newest first, by their title. After the window
+closes or the computer restarts, open Claude Code from the launcher and
+choose the session from <strong>Recent</strong>.</p>
+<ul>
+<li>Kept in the site's own data folder (<code>sbrowser-recent.txt</code>), so it is
+    encrypted with the site's kept data while the site is closed and is
+    in its backups. A site that keeps nothing keeps the list only while
+    its window is open.</li>
+<li>Only <code>https://host/path</code> is kept: the part after "?" or "#", which
+    can hold tokens, never is. Every address is checked against the
+    site's hosts and paths when it is read back, so a changed file cannot
+    add another site's page.</li>
+<li>Nothing about the pages goes to the audit log beyond the host name.</li>
+<li>Any site can use it: "Recent pages to remember" and "Only pages whose
+    path starts with" on the Links tab of Site Settings (<code>recent_pages</code>,
+    <code>recent_paths</code>). Recent &gt; Clear Recent Pages empties it.</li>
+</ul>
+<h2 id="default-sites">Default sites</h2>
+<p><code>config/default-sites/*.site</code> is installed as <code>default-sites/</code> in the
+program folder. When the launcher starts, it copies each one into the
+user's sites once and writes its ID to <code>default-sites-added.txt</code> in the
+user folder. So:</p>
+<ul>
+<li>A default site the user removed or renamed is not added again.</li>
+<li>A site of the user's with the same ID is never replaced.</li>
+<li>A default site added in a later release is added once, after the
+    upgrade.</li>
+<li>Not done when the administrator sets <code>sites_dir</code> or <code>lock_sites</code>: the
+    administrator chooses those sites.</li>
+</ul>
+<h2 id="security-tradeoffs">Security tradeoffs</h2>
+<p>Compared with the banking profile, the Claude Code site:</p>
+<ol>
+<li><strong>Stays signed in</strong> (<code>keep-all</code>). Anyone who can open the launcher
+    as you can open Claude Code without signing in, and a Claude session
+    can reach the GitHub repositories you connected. The kept data is
+    encrypted at rest with a key from the password database; keep
+    <code>encrypt_site_data</code> on and lock the screen.</li>
+<li><strong>Allows github.com in the window.</strong> GitHub's own pages are needed
+    for connecting GitHub and reviewing pull requests. github.com shows
+    content from other users (issues, READMEs), but its pages are under
+    the same engine and navigation rules as every site.</li>
+<li><strong>Allows pop-ups, downloads and notifications.</strong> Pop-ups still open
+    only on the allowed hosts and in the same window; downloads always
+    ask for a place to save; notifications are asked once per session.</li>
+<li><strong>Does not clear the clipboard</strong> at close.</li>
+</ol>
+<p>What does not change: HTTPS only, the host allowlist for pages and
+frames, the DataReel TLS check, no certificate click-through, no
+developer tools, no third-party cookies, the CVE check and baseline,
+screen capture blocking, and one process per site.</p>
+<h2 id="to-check-on-a-desktop">To check on a desktop</h2>
+<p>Signing in and Claude Code's pages were not run in a site window when
+this site was added (the build machine has no display or claude.ai
+access). Check on Linux (WebKitGTK) and Windows (WebView2):</p>
+<ol>
+<li>Email sign-in with the code, and Continue with Google. Google's
+    sign-in can open as a pop-up that reports back to the page that
+    opened it; the browser loads pop-ups in the same window, so if
+    Google sign-in does not return to claude.ai, use email sign-in.</li>
+<li>Connecting GitHub and installing the Claude GitHub App.</li>
+<li>A cloud session and a Remote Control session: the live output, the
+    diff view, Create PR.</li>
+<li>Copy buttons, Ctrl+V of text and a screenshot, and the paperclip
+    upload.</li>
+<li>The Recent menu after closing the site and after a restart.</li>
+</ol>
+</main>
+<footer class="dr-footer">DataReel Desktop (DRDesk) 2.0.0 &middot; Copyright (c) 2001-2026 DataReel Software Development &middot; <a href="license.html">LGPL 3 or later</a><br>wxWidgets is a trademark of its owners. DataReel Desktop is based on wxWidgets and is not affiliated with or endorsed by the wxWidgets project.</footer>
+</body>
+</html>
