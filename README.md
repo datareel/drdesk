@@ -2,7 +2,9 @@
 
 DataReel Desktop (DRDesk) is a GUI application framework and a set of
 sample applications for Windows and Linux, based on wxWidgets and the
-DataReel C/C++ API. Its source repository is `drdesk`.
+DataReel C/C++ API. You can also use it to build your own browser for
+web apps; the DataReel Secure Browser is the example. Its source
+repository is `drdesk`.
 
 ## Documentation
 
