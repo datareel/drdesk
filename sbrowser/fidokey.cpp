@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 12/02/2026
-// Date Last Modified: 12/02/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -111,6 +111,30 @@ static Status map_error(int r)
   default: return Status::Error;
   }
 }
+
+#if defined(SB_FIDO2_NO_ASSERT_RAW)
+// 12/04/2026: libfido2 before 1.14 (RHEL 8 and 9) has no
+// fido_assert_authdata_raw_ptr(). fido_assert_authdata_ptr() gives the
+// authenticator data as a CBOR byte string: take the bytes inside it.
+static const unsigned char *assert_authdata_raw(const fido_assert_t *a, size_t i, size_t &len)
+{
+  len = 0;
+  const unsigned char *p = fido_assert_authdata_ptr(a, i);
+  size_t n = fido_assert_authdata_len(a, i);
+  if(!p || n < 1 || (p[0] >> 5) != 2) return nullptr;
+  size_t info = p[0] & 0x1f, hdr = 1, body = 0;
+  if(info < 24) body = info;
+  else if(info == 24 && n >= 2) { body = p[1]; hdr = 2; }
+  else if(info == 25 && n >= 3) { body = ((size_t)p[1] << 8) | p[2]; hdr = 3; }
+  else if(info == 26 && n >= 5) {
+    body = ((size_t)p[1] << 24) | ((size_t)p[2] << 16) | ((size_t)p[3] << 8) | p[4]; hdr = 5;
+  }
+  else return nullptr;
+  if(hdr + body != n) return nullptr;
+  len = body;
+  return p + hdr;
+}
+#endif
 
 static std::string bytes(const unsigned char *p, size_t n)
 {
@@ -251,8 +275,14 @@ public:
 	g.cred_id = bytes(fido_assert_id_ptr(a, i), fido_assert_id_len(a, i));
 	// A key may leave out the ID when the site listed only one
 	if(g.cred_id.empty() && req.allow.size() == 1) g.cred_id = req.allow[0];
+#if defined(SB_FIDO2_NO_ASSERT_RAW)
+	size_t raw_len = 0;
+	const unsigned char *raw = assert_authdata_raw(a, i, raw_len);
+	g.auth_data = raw ? bytes(raw, raw_len) : std::string();
+#else
 	g.auth_data = bytes(fido_assert_authdata_raw_ptr(a, i),
 			    fido_assert_authdata_raw_len(a, i));
+#endif
 	g.sig = bytes(fido_assert_sig_ptr(a, i), fido_assert_sig_len(a, i));
 	g.user_id = bytes(fido_assert_user_id_ptr(a, i), fido_assert_user_id_len(a, i));
 	const char *un = fido_assert_user_name(a, i);

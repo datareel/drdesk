@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -344,7 +344,6 @@ void LauncherFrame::AddMenus(wxMenuBar *menuBar)
 
 wxString LauncherFrame::GetAboutText()
 {
-  wxString why;
   return config->ProgramName + " " + config->VersionString + "\n\n"
     "A locked-down browser for banking, credit card and brokerage sites.\n\n"
     "Web engine: " + sbengine::BackendName() + " " + FromStd(sbengine::EngineVersion()) + "\n"
