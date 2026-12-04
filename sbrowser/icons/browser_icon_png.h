@@ -1,5 +1,6 @@
 // The Secure Browser program icon, a globe, 16 to 128 pixels (icons/browser_icon.svg).
 // Generated from the SVG master; do not edit by hand.
+// Copyright (c) 2001-2026 DataReel Software Development
 
 static const unsigned char browser_icon_png_16[] = {
   0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,0x00,0x0d,0x49,0x48,0x44,0x52,
