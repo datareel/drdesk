@@ -120,7 +120,7 @@ builds one step by step.
 ## DataReel Secure Browser
 
 The Secure Browser is also the example of building your own browser for
-web apps with DRDesk.
+specialized web apps with DRDesk.
 
 `sbrowser` is a locked-down browser for banking, credit card
 and brokerage sites: a launcher with an icon per site, one process and
