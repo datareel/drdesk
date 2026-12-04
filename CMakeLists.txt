@@ -64,7 +64,8 @@ function(drdesk_add_app name)
     # wx/msw/wx.rc already embeds the common controls manifest
     target_link_options(${name} PRIVATE /MANIFEST:NO)
   endif()
-  install(TARGETS ${name} RUNTIME DESTINATION bin)
+  # Each application gets its own folder: <prefix>/<name>/<name>
+  install(TARGETS ${name} RUNTIME DESTINATION ${name})
   if(WIN32 AND DRDESK_SHARED_DATAREEL)
     # Windows finds a DLL next to the program
     add_custom_command(TARGET ${name} POST_BUILD
