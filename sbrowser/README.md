@@ -1,5 +1,8 @@
 # DataReel Secure Browser
 
+DataReel Desktop (DRDesk) can be used to build your own browser for
+specialized web apps; the DataReel Secure Browser is the example.
+
 A locked-down browser for banking, credit card and brokerage sites,
 built on DataReel 7.5 and wxWidgets 3.2 or later, for Linux and Windows.
 It is not a general web browser. Each site you use gets an icon in a
