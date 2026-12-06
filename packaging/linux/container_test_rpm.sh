@@ -26,7 +26,9 @@ echo "rhel$V test: /opt/drdesk/sbrowser matches sbrowser.manifest ($(grep -vc '^
 missing=$(ldd sbrowser-app sbrowser libsbpolicy.so 2>/dev/null | grep 'not found')
 [ -z "$missing" ] || fail "missing libraries: $missing"
 echo "rhel$V test: all libraries found"
-./sbpolicy_test | tail -1
+mkdir -p /tmp/sbtest
+./sbpolicy_test /tmp/sbtest > /tmp/sbtest.log 2>&1 || { tail -20 /tmp/sbtest.log; fail "policy tests failed"; }
+tail -1 /tmp/sbtest.log
 for t in epdb_auth_tool fcrypt fdecrypt; do [ -x /usr/bin/$t ] || fail "/usr/bin/$t missing"; done
 echo "rhel$V test: /usr/bin/epdb_auth_tool, fcrypt and fdecrypt installed"
 

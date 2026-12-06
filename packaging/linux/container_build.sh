@@ -77,7 +77,12 @@ cmake -S /src -B $B $COMMON -DDRDESK_SHARED_DATAREEL=ON -DDRDESK_BUILD_SBROWSER=
   || { tail -30 $LOG/sb-cmake.log; exit 1; }
 grep -E 'sbrowser:' $LOG/sb-cmake.log
 cmake --build $B -j$JOBS > $LOG/sb-build.log 2>&1 || { grep -E 'error|Error' $LOG/sb-build.log | head -20; exit 1; }
-$B/sbrowser/bin/sbpolicy_test | tail -1 || exit 1
+# The policy tests (a writable work folder; the shipped default sites are
+# found next to the program). The test's own exit status decides.
+mkdir -p /tmp/sbtest-rhel$V
+$B/sbrowser/bin/sbpolicy_test /tmp/sbtest-rhel$V > $LOG/sb-test.log 2>&1; rc=$?
+tail -1 $LOG/sb-test.log
+[ $rc -eq 0 ] || { grep -i fail $LOG/sb-test.log | head -20; exit 1; }
 cmake --install $B/sbrowser --prefix $OUT > $LOG/sb-install.log 2>&1 || { tail -20 $LOG/sb-install.log; exit 1; }
 cp -p $B/sbrowser/bin/sbpolicy_test $OUT/sbrowser/
 

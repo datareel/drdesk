@@ -621,6 +621,8 @@ static void test_recent(const std::string &work)
 }
 
 // 12/04/2026: default sites, and the Claude Code site that ships
+static std::string exe_dir;  // The test program's folder (main)
+
 static void test_default_sites(const std::string &tests_dir, const std::string &work)
 {
   std::string err;
@@ -694,8 +696,13 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
   CHECK(SeedDefaultSites(defaults + "-none", sites, seeded, added, errors) && added.empty());
 
   // The shipped Claude Code site
+  // The source tree's copy, else the one the build and the install put
+  // next to the programs (default-sites), so the test runs from either
   std::string shipped = (fs::path(tests_dir) / ".." / "config" / "default-sites" /
 			 "claude-code.site").string();
+  if(!fs::exists(shipped) && !exe_dir.empty()) {
+    shipped = (fs::path(exe_dir) / "default-sites" / "claude-code.site").string();
+  }
   SiteProfile cc;
   CHECK(LoadSite(shipped, cc, err));
   CHECK(cc.id == "claude-code" && cc.start_url == "https://claude.ai/code");
@@ -727,6 +734,16 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
 int main(int argc, char **argv)
 {
   std::string tests_dir = argc > 1 ? argv[1] : ".";
+  {
+    std::error_code ec;
+#if defined(_WIN32)
+    fs::path self = fs::absolute(argv[0], ec);
+#else
+    fs::path self = fs::read_symlink("/proc/self/exe", ec);
+    if(ec) self = fs::absolute(argv[0], ec);
+#endif
+    if(!ec) exe_dir = self.parent_path().string();
+  }
   std::string work = (fs::path(tests_dir) / "sbpolicy-test-work").string();
   fs::remove_all(work);
   fs::create_directories(work);
