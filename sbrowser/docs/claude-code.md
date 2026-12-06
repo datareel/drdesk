@@ -27,6 +27,8 @@ the list holds only the hosts a person moves between.
 | `*.hcaptcha.com` (frames only) | The browser check on claude.ai's sign-in page (`newassets.hcaptcha.com`); without it, sign-in says "Couldn't verify your browser" |
 | `challenges.cloudflare.com` (frames only) | The bot check claude.ai can show in a frame |
 | `accounts.youtube.com` (frames only) | Google's sign-in page loads it in a frame to set its sign-in cookies |
+| `*.claudeusercontent.com` (frames only) | Artifacts Claude makes (pages, documents, charts) load in a frame from this host; without it they stay blank |
+| `*.claudemcpcontent.com` (frames only) | Connector views (MCP Apps) in a chat load in a frame from this host |
 
 Not listed, on purpose: `www.google.com` and other Google hosts, GitHub
 subdomains such as `gist.github.com`, and every other site. A link to
@@ -138,6 +140,11 @@ On RHEL 10.3 (WebKitGTK 2.54.3), 12/05/2026, the first build showed:
 - A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
   is answered the way wxWidgets 3.2 does (with the same web view). The
   browser now answers pop-ups itself (security.md, Pop-up windows).
+- Artifacts did not load (12/06/2026): claude.ai shows them in a frame
+  from `*.claudeusercontent.com`. Fixed by adding it, and
+  `*.claudemcpcontent.com` for connector views, to the frame hosts. A
+  site whose hosts were edited keeps them: add both to Frame-only hosts
+  in Site Settings > Hosts.
 
 ## To check on a desktop
 

@@ -14,9 +14,11 @@ server before it was merged.
   only its editing items, Site > Find in Page (Ctrl+F, F3) finds text,
   sign-in fill reaches fields inside web components (Chase), and the
   Claude Code site allows claude.ai's hCaptcha browser check frames
-  and Google's accounts.youtube.com frame. A default site the user has
+  and Google's accounts.youtube.com frame, and the frames artifacts and
+  connector views load from (`*.claudeusercontent.com`,
+  `*.claudemcpcontent.com`). A default site the user has
   not changed now follows a changed default in a later release
-  (sbpolicy 1.5.1, 291 checks).
+  (sbpolicy 1.5.1, 296 checks).
 
 - Secure Browser: Claude Code site (12/04/2026). The browser ships a
   default site for Claude Code on the web, its Remote Control sessions

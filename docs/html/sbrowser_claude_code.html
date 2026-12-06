@@ -71,6 +71,14 @@ the list holds only the hosts a person moves between.</p>
 <td><code>accounts.youtube.com</code> (frames only)</td>
 <td>Google's sign-in page loads it in a frame to set its sign-in cookies</td>
 </tr>
+<tr>
+<td><code>*.claudeusercontent.com</code> (frames only)</td>
+<td>Artifacts Claude makes (pages, documents, charts) load in a frame from this host; without it they stay blank</td>
+</tr>
+<tr>
+<td><code>*.claudemcpcontent.com</code> (frames only)</td>
+<td>Connector views (MCP Apps) in a chat load in a frame from this host</td>
+</tr>
 </tbody>
 </table>
 <p>Not listed, on purpose: <code>www.google.com</code> and other Google hosts, GitHub
@@ -252,6 +260,11 @@ screen capture blocking, and one process per site.</p>
 <li>A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
     is answered the way wxWidgets 3.2 does (with the same web view). The
     browser now answers pop-ups itself (security.md, Pop-up windows).</li>
+<li>Artifacts did not load (12/06/2026): claude.ai shows them in a frame
+    from <code>*.claudeusercontent.com</code>. Fixed by adding it, and
+    <code>*.claudemcpcontent.com</code> for connector views, to the frame hosts. A
+    site whose hosts were edited keeps them: add both to Frame-only hosts
+    in Site Settings &gt; Hosts.</li>
 </ul>
 <h2 id="to-check-on-a-desktop">To check on a desktop</h2>
 <p>Check on Linux (WebKitGTK) and Windows (WebView2):</p>

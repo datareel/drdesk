@@ -722,6 +722,11 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
   CHECK(!CheckNavigation(cc, "https://newassets.hcaptcha.com/x", true).allowed);
   CHECK(CheckNavigation(cc, "https://accounts.youtube.com/accounts/CheckConnection", false).allowed);
   CHECK(!CheckNavigation(cc, "https://www.youtube.com/", false).allowed);
+  CHECK(CheckNavigation(cc, "https://www.claudeusercontent.com/", false).allowed);
+  CHECK(CheckNavigation(cc, "https://0a1b2c.claudeusercontent.com/x", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://www.claudeusercontent.com/", true).allowed);
+  CHECK(CheckNavigation(cc, "https://c3d80a.claudemcpcontent.com/", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://c3d80a.claudemcpcontent.com/", true).allowed);
   CHECK(!CheckNavigation(cc, "https://claude.ai.evil.example/", true).allowed);
   CHECK(!CheckNavigation(cc, "https://gist.github.com/", true).allowed);
   CHECK(!CheckNavigation(cc, "https://www.google.com/", true).allowed);
