@@ -297,6 +297,35 @@ or opened.</p>
 computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security &gt; Check Now; the results
 are in Security &gt; Security Status.</p>
+<h2 id="pop-up-windows-the-right-click-menu-and-find-12052026">Pop-up windows, the right-click menu and Find (12/05/2026)</h2>
+<p><strong>Pop-ups (Linux).</strong> wxWidgets 3.2 answers the engine's request for a
+new window with the site's own web view, and turns the pop-up into a
+navigation. WebKitGTK 2.54 (RHEL 10) checks that the answer is a new
+view related to the site's and aborts the program otherwise, so the
+first <code>window.open</code> closed the site. The browser now answers the
+request itself:</p>
+<ul>
+<li><code>allow_popups = 0</code>: no window, and "Blocked" in the site window.</li>
+<li><code>allow_popups = 1</code>: a small window with a web view related to the
+    site's (same process, session and settings; <code>window.opener</code> works,
+    which sign-in pop-ups such as Google's need), if its first address is
+    on the site's allowed hosts. The same navigation and response checks,
+    permission rules and right-click menu apply in it; it never answers
+    password or certificate requests; at most four are open; it closes
+    with the site window. The audit log records each one.</li>
+</ul>
+<p>On Windows, pop-ups still load in the site's own window.</p>
+<p><strong>Right-click menu.</strong> Only Cut, Copy, Paste, Paste as Plain Text,
+Delete, Select All and Copy Link are left in the engine's menu (Undo
+and Redo too on Windows). Open in a new window, download, save image,
+back, reload and inspect are removed. On Windows, a WebView2 runtime
+without menu events shows no menu.</p>
+<p><strong>Find in page</strong> (Site &gt; Find in Page, Ctrl+F) uses the engine's own
+search; nothing leaves the page.</p>
+<p><strong>Sign-in fill in web components.</strong> The automatic fill and Site &gt; Sign
+In also look inside open shadow roots (Chase's sign-in fields are web
+components), and their input events leave the shadow root (<code>composed</code>),
+so the component sees the value. Closed shadow roots cannot be reached.</p>
 <h2 id="limits">Limits</h2>
 <ol>
 <li><strong>The engine is the security boundary.</strong> The browser removes

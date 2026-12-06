@@ -231,6 +231,40 @@ computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security > Check Now; the results
 are in Security > Security Status.
 
+## Pop-up windows, the right-click menu and Find (12/05/2026)
+
+**Pop-ups (Linux).** wxWidgets 3.2 answers the engine's request for a
+new window with the site's own web view, and turns the pop-up into a
+navigation. WebKitGTK 2.54 (RHEL 10) checks that the answer is a new
+view related to the site's and aborts the program otherwise, so the
+first `window.open` closed the site. The browser now answers the
+request itself:
+
+- `allow_popups = 0`: no window, and "Blocked" in the site window.
+- `allow_popups = 1`: a small window with a web view related to the
+  site's (same process, session and settings; `window.opener` works,
+  which sign-in pop-ups such as Google's need), if its first address is
+  on the site's allowed hosts. The same navigation and response checks,
+  permission rules and right-click menu apply in it; it never answers
+  password or certificate requests; at most four are open; it closes
+  with the site window. The audit log records each one.
+
+On Windows, pop-ups still load in the site's own window.
+
+**Right-click menu.** Only Cut, Copy, Paste, Paste as Plain Text,
+Delete, Select All and Copy Link are left in the engine's menu (Undo
+and Redo too on Windows). Open in a new window, download, save image,
+back, reload and inspect are removed. On Windows, a WebView2 runtime
+without menu events shows no menu.
+
+**Find in page** (Site > Find in Page, Ctrl+F) uses the engine's own
+search; nothing leaves the page.
+
+**Sign-in fill in web components.** The automatic fill and Site > Sign
+In also look inside open shadow roots (Chase's sign-in fields are web
+components), and their input events leave the shadow root (`composed`),
+so the component sees the value. Closed shadow roots cannot be reached.
+
 ## Limits
 
 1. **The engine is the security boundary.** The browser removes

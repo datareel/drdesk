@@ -27,6 +27,16 @@ server before it was merged.</p>
 <h2 id="unreleased">Unreleased</h2>
 <ul>
 <li>
+<p>Secure Browser fixes from RHEL 10 testing (12/05/2026): a site no
+    longer closes when a page opens a pop-up (WebKitGTK 2.54 aborted on
+    wxWidgets 3.2's answer); with <code>allow_popups</code> the pop-up gets a small
+    window of its own on Linux, related to the site's view so sign-in
+    pop-ups (Continue with Google) work. The right-click menu is back with
+    only its editing items, Site &gt; Find in Page (Ctrl+F, F3) finds text,
+    sign-in fill reaches fields inside web components (Chase), and the
+    Claude Code site allows claude.ai's hCaptcha browser check frames.</p>
+</li>
+<li>
 <p>Secure Browser: Claude Code site (12/04/2026). The browser ships a
     default site for Claude Code on the web, its Remote Control sessions
     and Claude chats (<code>sbrowser/config/default-sites/claude-code.site</code>),

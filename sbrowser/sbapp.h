@@ -114,7 +114,10 @@ enum {
   SB_NAV_RECENT,
   SB_NAV_RECENT_CLEAR,
   SB_NAV_RECENT_FIRST,
-  SB_NAV_RECENT_LAST = SB_NAV_RECENT_FIRST + sbpolicy::kMaxRecentPages - 1
+  SB_NAV_RECENT_LAST = SB_NAV_RECENT_FIRST + sbpolicy::kMaxRecentPages - 1,
+  SB_NAV_FIND,
+  SB_NAV_FIND_NEXT,
+  SB_NAV_FIND_PREV
 };
 
 // --------------------------------------------------------------
@@ -356,6 +359,11 @@ private:
   void OnRecent(wxCommandEvent &event);
   void OnRecentTool(wxCommandEvent &);
   void OnRecentClear(wxCommandEvent &);
+  // 12/05/2026: find in page
+  void OnFind(wxCommandEvent &);
+  void OnFindNext(wxCommandEvent &event);
+  void FindText(bool backwards, bool again);
+  void CloseFind();
 
   void OnNavigating(wxWebViewEvent &event);
   void OnNewWindow(wxWebViewEvent &event);
@@ -378,6 +386,10 @@ private:
   wxString profileDir;
   wxWebView *web = nullptr;
   wxInfoBar *info = nullptr;
+  wxPanel *findBar = nullptr;     // Find in page (Ctrl+F), hidden until used
+  wxTextCtrl *findText = nullptr;
+  wxCheckBox *findCase = nullptr;
+  wxStaticText *findCount = nullptr;
   wxString pageTitle;
   wxTextCtrl *lockText = nullptr; // Lock state and the address (read only)
   wxTimer idleTimer;

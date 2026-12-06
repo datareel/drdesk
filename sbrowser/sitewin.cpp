@@ -141,6 +141,9 @@ BEGIN_EVENT_TABLE(SiteFrame, drdeskfw::MainFrame)
   EVT_MENU(SB_NAV_SIGNIN, SiteFrame::OnSignIn)
   EVT_MENU(SB_NAV_END, SiteFrame::OnEnd)
   EVT_MENU(SB_NAV_COPY_URL, SiteFrame::OnCopyAddress)
+  EVT_MENU(SB_NAV_FIND, SiteFrame::OnFind)
+  EVT_MENU(SB_NAV_FIND_NEXT, SiteFrame::OnFindNext)
+  EVT_MENU(SB_NAV_FIND_PREV, SiteFrame::OnFindNext)
   EVT_MENU(SB_NAV_ICON_TOP, SiteFrame::OnAddIcon)
   EVT_MENU(SB_NAV_ICON_FOLDER, SiteFrame::OnAddIcon)
   EVT_MENU(SB_NAV_ICON_NEWFOLDER, SiteFrame::OnAddIcon)
@@ -196,6 +199,9 @@ void SiteFrame::AddMenus(wxMenuBar *menuBar)
   m->AppendSeparator();
   m->Append(SB_NAV_CERT, "&Certificate...", "The site's certificate, checked by DataReel");
   m->Append(SB_NAV_COPY_URL, "Copy &Address\tCtrl+Shift+C", "Copy the page's address");
+  m->Append(SB_NAV_FIND, "&Find in Page...\tCtrl+F", "Find text on this page");
+  m->Append(SB_NAV_FIND_NEXT, "Find &Next\tF3");
+  m->Append(SB_NAV_FIND_PREV, "Find &Previous\tShift+F3");
   if(!g_settings.lock_sites) {
     m->AppendSubMenu(IconMenu(site.folder), "Add &Launcher Icon for This Page",
 		     "A new launcher icon that opens this page");
@@ -296,6 +302,68 @@ void SiteFrame::OnRecentClear(wxCommandEvent &)
   RebuildRecent();
 }
 
+// --------------------------------------------------------------
+// Find in page (12/05/2026)
+// --------------------------------------------------------------
+// The engine's own search (wxWebView::Find): the matches are
+// highlighted in the page, and nothing is sent anywhere.
+void SiteFrame::OnFind(wxCommandEvent &)
+{
+  if(!findBar || !web) return;
+  if(!findBar->IsShown()) {
+    findBar->Show();
+    findBar->GetParent()->Layout();
+  }
+  findText->SetFocus();
+  findText->SelectAll();
+  if(!findText->IsEmpty()) FindText(false, false);
+}
+
+void SiteFrame::OnFindNext(wxCommandEvent &event)
+{
+  if(!findBar || findText->IsEmpty()) {
+    wxCommandEvent e;
+    OnFind(e);
+    return;
+  }
+  if(!findBar->IsShown()) {
+    findBar->Show();
+    findBar->GetParent()->Layout();
+  }
+  FindText(event.GetId() == SB_NAV_FIND_PREV, true);
+}
+
+void SiteFrame::FindText(bool backwards, bool again)
+// again: the next match of the same text; otherwise a new search
+{
+  if(!web || !findText) return;
+  wxString text = findText->GetValue();
+  if(text.IsEmpty()) {
+    web->Find(wxEmptyString); // Clears the highlight
+    findCount->SetLabel(wxEmptyString);
+    return;
+  }
+  if(!again) web->Find(wxEmptyString); // Start again from the top
+  int flags = wxWEBVIEW_FIND_WRAP | wxWEBVIEW_FIND_HIGHLIGHT_RESULT;
+  if(backwards) flags |= wxWEBVIEW_FIND_BACKWARDS;
+  if(findCase->GetValue()) flags |= wxWEBVIEW_FIND_MATCH_CASE;
+  long n = web->Find(text, flags);
+  // WebKitGTK counts the matches after Find returns, so a count of 0
+  // is not trusted: the highlight in the page shows what was found
+  findCount->SetLabel(n > 0 ? wxString::Format(n == 1 ? "1 match" : "%ld matches", n) :
+		      wxString());
+  findBar->Layout();
+}
+
+void SiteFrame::CloseFind()
+{
+  if(!findBar || !findBar->IsShown()) return;
+  if(web) web->Find(wxEmptyString);
+  findBar->Hide();
+  findBar->GetParent()->Layout();
+  if(web) web->SetFocus();
+}
+
 void SiteFrame::AddHelpMenuItems(wxMenu *menu)
 {
   AddHelpItem(this, menu);
@@ -362,6 +430,43 @@ void SiteFrame::CreateFrameWindows()
   wxBoxSizer *s = new wxBoxSizer(wxVERTICAL);
   info = new wxInfoBar(panel);
   s->Add(info, 0, wxEXPAND);
+  {
+    // Find in page (12/05/2026)
+    findBar = new wxPanel(panel);
+    wxBoxSizer *fs = new wxBoxSizer(wxHORIZONTAL);
+    fs->Add(new wxStaticText(findBar, wxID_ANY, "Find:"), 0, wxALIGN_CENTER_VERTICAL | wxALL, 4);
+    findText = new wxTextCtrl(findBar, wxID_ANY, wxEmptyString, wxDefaultPosition,
+			      FromDIP(wxSize(260, -1)), wxTE_PROCESS_ENTER);
+    fs->Add(findText, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+    wxButton *prev = new wxButton(findBar, wxID_ANY, "Previous", wxDefaultPosition,
+				  wxDefaultSize, wxBU_EXACTFIT);
+    wxButton *next = new wxButton(findBar, wxID_ANY, "Next", wxDefaultPosition,
+				  wxDefaultSize, wxBU_EXACTFIT);
+    fs->Add(prev, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+    fs->Add(next, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+    findCase = new wxCheckBox(findBar, wxID_ANY, "Match case");
+    fs->Add(findCase, 0, wxALIGN_CENTER_VERTICAL | wxALL, 4);
+    findCount = new wxStaticText(findBar, wxID_ANY, wxEmptyString);
+    fs->Add(findCount, 1, wxALIGN_CENTER_VERTICAL | wxALL, 4);
+    wxButton *close = new wxButton(findBar, wxID_ANY, "Close", wxDefaultPosition,
+				   wxDefaultSize, wxBU_EXACTFIT);
+    fs->Add(close, 0, wxALIGN_CENTER_VERTICAL | wxALL, 2);
+    findBar->SetSizer(fs);
+    findText->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { FindText(false, false); });
+    findText->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) {
+      FindText(wxGetKeyState(WXK_SHIFT), true);
+    });
+    findText->Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
+      if(e.GetKeyCode() == WXK_ESCAPE) CloseFind();
+      else e.Skip();
+    });
+    findCase->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) { FindText(false, false); });
+    prev->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { FindText(true, true); });
+    next->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { FindText(false, true); });
+    close->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CloseFind(); });
+    findBar->Hide();
+    s->Add(findBar, 0, wxEXPAND);
+  }
   web = sbengine::CreateWebView(panel, SB_WEBVIEW, site);
   if(!web) {
     wxMessageBox("The web engine could not be started.", config->ProgramName,
@@ -957,11 +1062,15 @@ void SiteFrame::SignIn()
     "input[type=password]" : site.login_pass_selector;
   std::string js =
     "(function(){"
-    "function put(sel,val){var e=document.querySelector(sel);if(!e)return false;"
+    "function q(sel,r){var e=r.querySelector(sel);if(e)return e;"
+    "var w=document.createTreeWalker(r,NodeFilter.SHOW_ELEMENT),n,k=0;"
+    "while((n=w.nextNode())&&k++<50000){if(n.shadowRoot){e=q(sel,n.shadowRoot);if(e)return e;}}"
+    "return null;}"
+    "function put(sel,val){var e=q(sel,document);if(!e)return false;"
     "var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');"
     "e.focus();d.set.call(e,val);"
-    "e.dispatchEvent(new Event('input',{bubbles:true}));"
-    "e.dispatchEvent(new Event('change',{bubbles:true}));return true;}"
+    "e.dispatchEvent(new Event('input',{bubbles:true,composed:true}));"
+    "e.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return true;}"
     "var host=" + JsString(v.host) + ";"
     "if(location.protocol!=='https:'||location.hostname!==host)return 'host';"
     "var a=" + (user.empty() ? std::string("false") : "put(" + JsString(us) + "," + JsString(user) + ")") + ";"

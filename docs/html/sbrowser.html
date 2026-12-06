@@ -65,7 +65,7 @@ building, installing and administering the browser.</p>
 </tr>
 <tr>
 <td>Engine settings</td>
-<td>Developer tools, context menu, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them.</td>
+<td>Developer tools, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them. The right-click menu has only Cut, Copy, Paste, Delete, Select All and Copy Link.</td>
 </tr>
 <tr>
 <td>Storage</td>
@@ -634,7 +634,8 @@ cookies (the signed-in session) are deleted when the window closes, so
 you sign in each time. The data is on disk
 only as <code>profiles/webull.profile.enc</code>, encrypted with fcrypt, and is
 unpacked to RAM while Webull is open. The engine cache is not kept. Charts that open in a new window
-need <code>allow_popups = 1</code>; they open in the same window.</p>
+need <code>allow_popups = 1</code>; on Linux they open in a small window of the
+site's own, on Windows in the same window.</p>
 <h3 id="chase-and-other-sites-with-a-browser-check">Chase and other sites with a browser check</h3>
 <p>Chase's sign-in page reads the browser and version from the user agent
 and sends older or unknown browsers to a "System Requirements" page.

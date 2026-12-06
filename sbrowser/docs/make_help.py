@@ -75,6 +75,8 @@ page("start.html", "Getting Started", '''
 <li>Toolbar: Back, Forward, Reload, Home (the start page), Links, the page's address (read only), Certificate, Sign in and End session.</li>
 <li>The title bar and the status bar show the site's name and the page's title.</li>
 <li>Right click the address to copy it, add the page to the site's links, or make a launcher icon for it (<a href="links.html">Site Links</a>).</li>
+<li>Right click in the page to cut, copy, paste or select all, or to copy a link. Site &gt; Find in Page (Ctrl+F) finds text on the page; F3 finds the next match.</li>
+<li>Sites that allow pop-ups (Site settings, Features) open them, such as a Sign in with Google window, in a small window of their own on Linux, with the same rules as the site's window.</li>
 <li><b>End session</b> (Ctrl+Shift+Q) closes the site and removes its session. Closing the window does the same.</li>
 </ul>
 <h2>What it needs</h2>

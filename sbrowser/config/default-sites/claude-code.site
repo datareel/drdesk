@@ -13,6 +13,8 @@
 #   github.com           Connecting GitHub, installing the Claude GitHub
 #                        App, and the pull requests Claude opens
 # Frames only:
+#   *.hcaptcha.com             the browser check on claude.ai's sign-in
+#                              page (newassets.hcaptcha.com)
 #   challenges.cloudflare.com  the bot check claude.ai may show
 # Scripts, API calls, websockets and CDN files are not navigations, so
 # they need no entry (docs/security.md, Limits).
@@ -21,7 +23,7 @@ start_url = https://claude.ai/code
 icon =
 site_icon = 1
 allowed_hosts = claude.ai, claude.com, *.claude.com, accounts.google.com, github.com
-frame_hosts = challenges.cloudflare.com
+frame_hosts = *.hcaptcha.com, challenges.cloudflare.com
 cert_pins =
 # Cloud and Remote Control sessions keep running when the window
 # closes: closing after an idle hour loses no work

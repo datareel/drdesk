@@ -24,6 +24,7 @@ the list holds only the hosts a person moves between.
 | `claude.com`, `*.claude.com` | Claude Code documentation (code.claude.com) and help pages (support.claude.com) that claude.ai links to |
 | `accounts.google.com` | Continue with Google |
 | `github.com` | Connecting GitHub (OAuth), installing the Claude GitHub App, and the pull requests and branches Claude opens |
+| `*.hcaptcha.com` (frames only) | The browser check on claude.ai's sign-in page (`newassets.hcaptcha.com`); without it, sign-in says "Couldn't verify your browser" |
 | `challenges.cloudflare.com` (frames only) | The bot check claude.ai can show in a frame |
 
 Not listed, on purpose: `www.google.com` and other Google hosts, GitHub
@@ -38,7 +39,7 @@ another browser, or add the host in Site Settings.
 | `start_url` | `https://claude.ai/code` | | |
 | `storage` | `keep-all` | `ephemeral` | Stay signed in to Claude and GitHub across restarts. The kept data is encrypted with fcrypt while the site is closed (`encrypt_site_data`, on by default). |
 | `idle_minutes` | 60 | 10 | Cloud and Remote Control sessions keep running when the window closes, so an idle close loses no work, and with `keep-all` the reopened window is still signed in. |
-| `allow_popups` | 1 | 0 | GitHub sign-in and "open pull request" links open new windows; the browser loads them in the site's one window (Back returns). |
+| `allow_popups` | 1 | 0 | Continue with Google opens Google's sign-in in a pop-up window that reports back to claude.ai. On Linux the pop-up gets a small window of its own, under the same host and navigation rules; on Windows pop-ups still load in the site's window. |
 | `allow_downloads` | 1 | 0 | Files Claude makes. A save dialog asks each time; the site cannot choose the folder. |
 | `allow_notifications` | 1 | 0 | A notice when a session finishes. The page must still ask, and the browser asks you once per session. |
 | `clear_clipboard_on_close` | 0 | 1 | Code copied from Claude stays on the clipboard after the window closes. |
@@ -117,19 +118,27 @@ frames, the DataReel TLS check, no certificate click-through, no
 developer tools, no third-party cookies, the CVE check and baseline,
 screen capture blocking, and one process per site.
 
+## Tested
+
+On RHEL 10.3 (WebKitGTK 2.54.3), 12/05/2026, the first build showed:
+
+- "Couldn't verify your browser" on email sign-in: claude.ai's sign-in
+  page uses an hCaptcha frame (`newassets.hcaptcha.com`), which the
+  site did not allow. Fixed by `*.hcaptcha.com` in the frame hosts. A
+  Claude Code site added before this fix keeps its old hosts: add
+  `*.hcaptcha.com` to Frame-only hosts in Site Settings > Hosts.
+- A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
+  is answered the way wxWidgets 3.2 does (with the same web view). The
+  browser now answers pop-ups itself (security.md, Pop-up windows).
+
 ## To check on a desktop
 
-Signing in and Claude Code's pages were not run in a site window when
-this site was added (the build machine has no display or claude.ai
-access). Check on Linux (WebKitGTK) and Windows (WebView2):
+Check on Linux (WebKitGTK) and Windows (WebView2):
 
-1. Email sign-in with the code, and Continue with Google. Google's
-   sign-in can open as a pop-up that reports back to the page that
-   opened it; the browser loads pop-ups in the same window, so if
-   Google sign-in does not return to claude.ai, use email sign-in.
+1. Email sign-in, and Continue with Google in its pop-up window.
 2. Connecting GitHub and installing the Claude GitHub App.
 3. A cloud session and a Remote Control session: the live output, the
    diff view, Create PR.
-4. Copy buttons, Ctrl+V of text and a screenshot, and the paperclip
-   upload.
+4. Copy buttons, Ctrl+V of text and a screenshot, the right-click menu,
+   Ctrl+F, and the paperclip upload.
 5. The Recent menu after closing the site and after a restart.

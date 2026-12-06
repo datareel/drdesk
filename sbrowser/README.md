@@ -29,7 +29,7 @@ building, installing and administering the browser.
 | Process per site | Each site runs as `sbrowser-app --site <id>` with its own engine profile folder. Sites never share cookies, storage or cache. |
 | Navigation | HTTPS only, port 443, no user names in URLs, and only the site's allowed hosts (`bank.com`, `*.bank.com`). Frame-only hosts for sign-in and fraud check services. Checked on every main frame navigation, redirect, frame and pop-up. |
 | TLS | Before the site opens, DataReel's TLS client checks the certificate chain and host name and reads the SHA-256 fingerprint. Optional certificate pins are checked there and again on the engine's own connection (Linux). Certificate errors are never clickable. |
-| Engine settings | Developer tools, context menu, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them. |
+| Engine settings | Developer tools, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them. The right-click menu has only Cut, Copy, Paste, Delete, Select All and Copy Link. |
 | Storage | Per site: keep nothing (default), keep site data but not cookies (chart layouts, as for Webull), or keep everything. |
 | fcrypt | Kept site data can be encrypted at rest with fcrypt. While the site is open it is unpacked to a RAM folder (`/dev/shm`), and packed, encrypted and wiped when it closes. |
 | EPDB | The user name and password from an Encrypted Password Database record are typed into the site's sign-in fields as they appear (Linux; Site > Sign In on Windows), only on the site's own hosts. The fcrypt profile password can come from EPDB too. |
@@ -379,7 +379,8 @@ cookies (the signed-in session) are deleted when the window closes, so
 you sign in each time. The data is on disk
 only as `profiles/webull.profile.enc`, encrypted with fcrypt, and is
 unpacked to RAM while Webull is open. The engine cache is not kept. Charts that open in a new window
-need `allow_popups = 1`; they open in the same window.
+need `allow_popups = 1`; on Linux they open in a small window of the
+site's own, on Windows in the same window.
 
 ### Chase and other sites with a browser check
 

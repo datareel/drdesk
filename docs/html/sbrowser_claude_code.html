@@ -60,6 +60,10 @@ the list holds only the hosts a person moves between.</p>
 <td>Connecting GitHub (OAuth), installing the Claude GitHub App, and the pull requests and branches Claude opens</td>
 </tr>
 <tr>
+<td><code>*.hcaptcha.com</code> (frames only)</td>
+<td>The browser check on claude.ai's sign-in page (<code>newassets.hcaptcha.com</code>); without it, sign-in says "Couldn't verify your browser"</td>
+</tr>
+<tr>
 <td><code>challenges.cloudflare.com</code> (frames only)</td>
 <td>The bot check claude.ai can show in a frame</td>
 </tr>
@@ -102,7 +106,7 @@ another browser, or add the host in Site Settings.</p>
 <td><code>allow_popups</code></td>
 <td>1</td>
 <td>0</td>
-<td>GitHub sign-in and "open pull request" links open new windows; the browser loads them in the site's one window (Back returns).</td>
+<td>Continue with Google opens Google's sign-in in a pop-up window that reports back to claude.ai. On Linux the pop-up gets a small window of its own, under the same host and navigation rules; on Windows pop-ups still load in the site's window.</td>
 </tr>
 <tr>
 <td><code>allow_downloads</code></td>
@@ -226,20 +230,27 @@ user folder. So:</p>
 frames, the DataReel TLS check, no certificate click-through, no
 developer tools, no third-party cookies, the CVE check and baseline,
 screen capture blocking, and one process per site.</p>
+<h2 id="tested">Tested</h2>
+<p>On RHEL 10.3 (WebKitGTK 2.54.3), 12/05/2026, the first build showed:</p>
+<ul>
+<li>"Couldn't verify your browser" on email sign-in: claude.ai's sign-in
+    page uses an hCaptcha frame (<code>newassets.hcaptcha.com</code>), which the
+    site did not allow. Fixed by <code>*.hcaptcha.com</code> in the frame hosts. A
+    Claude Code site added before this fix keeps its old hosts: add
+    <code>*.hcaptcha.com</code> to Frame-only hosts in Site Settings &gt; Hosts.</li>
+<li>A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
+    is answered the way wxWidgets 3.2 does (with the same web view). The
+    browser now answers pop-ups itself (security.md, Pop-up windows).</li>
+</ul>
 <h2 id="to-check-on-a-desktop">To check on a desktop</h2>
-<p>Signing in and Claude Code's pages were not run in a site window when
-this site was added (the build machine has no display or claude.ai
-access). Check on Linux (WebKitGTK) and Windows (WebView2):</p>
+<p>Check on Linux (WebKitGTK) and Windows (WebView2):</p>
 <ol>
-<li>Email sign-in with the code, and Continue with Google. Google's
-    sign-in can open as a pop-up that reports back to the page that
-    opened it; the browser loads pop-ups in the same window, so if
-    Google sign-in does not return to claude.ai, use email sign-in.</li>
+<li>Email sign-in, and Continue with Google in its pop-up window.</li>
 <li>Connecting GitHub and installing the Claude GitHub App.</li>
 <li>A cloud session and a Remote Control session: the live output, the
     diff view, Create PR.</li>
-<li>Copy buttons, Ctrl+V of text and a screenshot, and the paperclip
-    upload.</li>
+<li>Copy buttons, Ctrl+V of text and a screenshot, the right-click menu,
+    Ctrl+F, and the paperclip upload.</li>
 <li>The Recent menu after closing the site and after a restart.</li>
 </ol>
 </main>
