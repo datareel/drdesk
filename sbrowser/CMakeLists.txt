@@ -174,6 +174,10 @@ if(UNIX AND NOT APPLE)
         target_include_directories(sbrowser-app PRIVATE ${SB_FIDO2_INCLUDE_DIRS})
         target_link_libraries(sbrowser-app PRIVATE ${SB_FIDO2_LIBRARIES})
         message(STATUS "sbrowser: libfido2 ${SB_FIDO2_VERSION}: security key sign-in on")
+        if(SB_FIDO2_VERSION VERSION_LESS 1.14)
+          # No fido_assert_authdata_raw_ptr(): fidokey.cpp unwraps the CBOR
+          target_compile_definitions(sbrowser-app PRIVATE SB_FIDO2_NO_ASSERT_RAW)
+        endif()
       endif()
     else()
       message(WARNING "sbrowser: libfido2 or libpsl development files not found: no "

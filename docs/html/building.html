@@ -250,8 +250,11 @@ for a project and do not change it afterwards.</p>
 </ul>
 <h2 id="installing">Installing</h2>
 <p><code>cmake --install build --prefix &lt;dir&gt;</code> installs each application into
-<code>&lt;dir&gt;/bin</code>. The secure browser installs into <code>&lt;dir&gt;/sbrowser</code> (see its
-README for the ownership it needs).</p>
+its own folder, <code>&lt;dir&gt;/&lt;name&gt;</code> (<code>&lt;dir&gt;/drskel/drskel</code>, with its splash
+bitmap in <code>&lt;dir&gt;/drskel/bitmaps</code>). The secure browser installs into
+<code>&lt;dir&gt;/sbrowser</code> (see its README for the ownership it needs). The Linux
+RPMs install the Secure Browser in <code>/opt/drdesk/sbrowser</code> (see
+<code>packaging/linux/README.md</code>).</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <table class="dr-table">
 <thead>

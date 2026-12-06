@@ -383,6 +383,17 @@ static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest
     return TRUE;
   }
   if(scheme == WEBKIT_AUTHENTICATION_SCHEME_CLIENT_CERTIFICATE_REQUESTED) {
+#if !GLIB_CHECK_VERSION(2, 68, 0)
+    // 12/04/2026: GLib before 2.68 (RHEL 8) cannot make a certificate
+    // from a smart card, so certificate sign-in is not available there
+    webkit_authentication_request_cancel(req);
+    sbpolicy::Audit(p.id, "certificate request refused (GLib too old for smart cards): " + host);
+    frame->CallAfter([frame]() {
+      frame->Notice("Smart card and YubiKey certificate sign-in needs GLib 2.68 or later "
+		    "(RHEL 9 and later); this system's GLib is older.");
+    });
+    return TRUE;
+#else
     if(!g_card.cert_uri.empty()) {
       GError *error = nullptr;
       GTlsCertificate *cert = g_tls_certificate_new_from_pkcs11_uris(g_card.cert_uri.c_str(),
@@ -408,6 +419,7 @@ static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest
       });
     }
     return TRUE;
+#endif
   }
   // The PIN
   GTlsPasswordFlags flags = webkit_authentication_request_get_certificate_pin_flags(req);

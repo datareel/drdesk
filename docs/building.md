@@ -185,8 +185,11 @@ for a project and do not change it afterwards.
 ## Installing
 
 `cmake --install build --prefix <dir>` installs each application into
-`<dir>/bin`. The secure browser installs into `<dir>/sbrowser` (see its
-README for the ownership it needs).
+its own folder, `<dir>/<name>` (`<dir>/drskel/drskel`, with its splash
+bitmap in `<dir>/drskel/bitmaps`). The secure browser installs into
+`<dir>/sbrowser` (see its README for the ownership it needs). The Linux
+RPMs install the Secure Browser in `/opt/drdesk/sbrowser` (see
+`packaging/linux/README.md`).
 
 ## Troubleshooting
 
