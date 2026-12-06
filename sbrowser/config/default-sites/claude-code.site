@@ -16,6 +16,8 @@
 #   *.hcaptcha.com             the browser check on claude.ai's sign-in
 #                              page (newassets.hcaptcha.com)
 #   challenges.cloudflare.com  the bot check claude.ai may show
+#   accounts.youtube.com       Google's sign-in sets its cookies there in
+#                              a frame
 # Scripts, API calls, websockets and CDN files are not navigations, so
 # they need no entry (docs/security.md, Limits).
 name = Claude Code
@@ -23,7 +25,7 @@ start_url = https://claude.ai/code
 icon =
 site_icon = 1
 allowed_hosts = claude.ai, claude.com, *.claude.com, accounts.google.com, github.com
-frame_hosts = *.hcaptcha.com, challenges.cloudflare.com
+frame_hosts = *.hcaptcha.com, challenges.cloudflare.com, accounts.youtube.com
 cert_pins =
 # Cloud and Remote Control sessions keep running when the window
 # closes: closing after an idle hour loses no work

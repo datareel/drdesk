@@ -679,6 +679,8 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
   CHECK(!CheckNavigation(cc, "https://challenges.cloudflare.com/cdn-cgi/x", true).allowed);
   CHECK(CheckNavigation(cc, "https://newassets.hcaptcha.com/captcha/v1/x/static/hcaptcha.html", false).allowed);
   CHECK(!CheckNavigation(cc, "https://newassets.hcaptcha.com/x", true).allowed);
+  CHECK(CheckNavigation(cc, "https://accounts.youtube.com/accounts/CheckConnection", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://www.youtube.com/", false).allowed);
   CHECK(!CheckNavigation(cc, "https://claude.ai.evil.example/", true).allowed);
   CHECK(!CheckNavigation(cc, "https://gist.github.com/", true).allowed);
   CHECK(!CheckNavigation(cc, "https://www.google.com/", true).allowed);

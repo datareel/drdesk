@@ -26,6 +26,7 @@ the list holds only the hosts a person moves between.
 | `github.com` | Connecting GitHub (OAuth), installing the Claude GitHub App, and the pull requests and branches Claude opens |
 | `*.hcaptcha.com` (frames only) | The browser check on claude.ai's sign-in page (`newassets.hcaptcha.com`); without it, sign-in says "Couldn't verify your browser" |
 | `challenges.cloudflare.com` (frames only) | The bot check claude.ai can show in a frame |
+| `accounts.youtube.com` (frames only) | Google's sign-in page loads it in a frame to set its sign-in cookies |
 
 Not listed, on purpose: `www.google.com` and other Google hosts, GitHub
 subdomains such as `gist.github.com`, and every other site. A link to
