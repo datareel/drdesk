@@ -290,9 +290,14 @@ SBPOLICY_API std::vector<SiteProfile> LoadSites(const std::string &dir,
 // seeded_file, so a default site the user removed or renamed is not
 // added again, and a site of the user's with the same id is never
 // replaced. added: the ids copied now; errors: files left out.
+// 12/06/2026: the file also keeps the SHA-256 of each site as it was
+// written; when a later release ships a changed default and the user's
+// copy is still exactly that, it is replaced with the new one (updated,
+// if given). A site the user changed in any way is left alone.
 SBPOLICY_API bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_dir,
 				   const std::string &seeded_file, std::vector<std::string> &added,
-				   std::vector<std::string> &errors);
+				   std::vector<std::string> &errors,
+				   std::vector<std::string> *updated = nullptr);
 
 // ------------------------------------------------------------------
 // Application settings

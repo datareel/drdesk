@@ -142,7 +142,10 @@ is typing, and is logged.
 it) holds sites the launcher copies into the user's sites once: each
 file is loaded and validated like an imported site, a user's site with
 the same ID is never replaced, and the IDs added are kept in the user
-folder so a removed default is not added again. Nothing is added when
+folder so a removed default is not added again. With each ID goes the
+SHA-256 of the file as written; a default changed by a later release
+replaces the user's copy only while that copy still has this SHA-256,
+so a site the user edited is never overwritten. Nothing is added when
 the administrator sets `sites_dir` or `lock_sites`. The one default,
 Claude Code, and its tradeoffs against a bank site are in
 [claude-code.md](claude-code.md).

@@ -132,7 +132,7 @@ change the program, the manifest or the policy. Users start
 | `policy.cfg` | program folder | Administrator settings; override the user's (`policy.cfg.sample` lists them) |
 | `settings.cfg` | `~/.sbrowser` or `%APPDATA%\sbrowser` | The user's settings (Security > Settings) |
 | `sites/<id>.site` | same | One file per site (or the administrator's `sites_dir`) |
-| `default-sites-added.txt` | same | IDs of the default sites already added, so a removed one is not added again |
+| `default-sites-added.txt` | same | IDs of the default sites already added, so a removed one is not added again, with the SHA-256 of each as added: an unchanged copy follows a changed default in a later release |
 | `profiles/` | same | Kept site data, `<id>.profile.enc` (encrypted with fcrypt) |
 | `sbrowser.ehd`, `.ehx` | `~/.encrypted_password_database/docs` or `%USERPROFILE%\.encrypted_password_database\docs` | The password database (EPDB): one record per site. 1.4 copies one from the old place, `vault/` in the user folder, once and keeps the old files there as a backup |
 | `sbrowser.log` | same | Audit log |

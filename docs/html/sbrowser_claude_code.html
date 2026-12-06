@@ -210,6 +210,12 @@ user folder. So:</p>
 <li>A site of the user's with the same ID is never replaced.</li>
 <li>A default site added in a later release is added once, after the
     upgrade.</li>
+<li>When a later release changes a default site and your copy is exactly
+    as it was added (the SHA-256 of the file is kept with its ID), your
+    copy is replaced with the new one and the audit log says "default
+    site updated". A site you changed in any way is left alone. Sites
+    added by builds before 12/06/2026 have no SHA-256 and are never
+    updated.</li>
 <li>Not done when the administrator sets <code>sites_dir</code> or <code>lock_sites</code>: the
     administrator chooses those sites.</li>
 </ul>
@@ -241,7 +247,8 @@ screen capture blocking, and one process per site.</p>
     page uses an hCaptcha frame (<code>newassets.hcaptcha.com</code>), which the
     site did not allow. Fixed by <code>*.hcaptcha.com</code> in the frame hosts. A
     Claude Code site added before this fix keeps its old hosts: add
-    <code>*.hcaptcha.com</code> to Frame-only hosts in Site Settings &gt; Hosts.</li>
+    <code>*.hcaptcha.com</code> and <code>accounts.youtube.com</code> to Frame-only hosts in
+    Site Settings &gt; Hosts.</li>
 <li>A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
     is answered the way wxWidgets 3.2 does (with the same web view). The
     browser now answers pop-ups itself (security.md, Pop-up windows).</li>

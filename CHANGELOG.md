@@ -13,7 +13,10 @@ server before it was merged.
   pop-ups (Continue with Google) work. The right-click menu is back with
   only its editing items, Site > Find in Page (Ctrl+F, F3) finds text,
   sign-in fill reaches fields inside web components (Chase), and the
-  Claude Code site allows claude.ai's hCaptcha browser check frames.
+  Claude Code site allows claude.ai's hCaptcha browser check frames
+  and Google's accounts.youtube.com frame. A default site the user has
+  not changed now follows a changed default in a later release
+  (sbpolicy 1.5.1, 291 checks).
 
 - Secure Browser: Claude Code site (12/04/2026). The browser ships a
   default site for Claude Code on the web, its Remote Control sessions

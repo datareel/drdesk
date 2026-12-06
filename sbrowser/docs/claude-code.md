@@ -93,6 +93,12 @@ user folder. So:
 - A site of the user's with the same ID is never replaced.
 - A default site added in a later release is added once, after the
   upgrade.
+- When a later release changes a default site and your copy is exactly
+  as it was added (the SHA-256 of the file is kept with its ID), your
+  copy is replaced with the new one and the audit log says "default
+  site updated". A site you changed in any way is left alone. Sites
+  added by builds before 12/06/2026 have no SHA-256 and are never
+  updated.
 - Not done when the administrator sets `sites_dir` or `lock_sites`: the
   administrator chooses those sites.
 
@@ -127,7 +133,8 @@ On RHEL 10.3 (WebKitGTK 2.54.3), 12/05/2026, the first build showed:
   page uses an hCaptcha frame (`newassets.hcaptcha.com`), which the
   site did not allow. Fixed by `*.hcaptcha.com` in the frame hosts. A
   Claude Code site added before this fix keeps its old hosts: add
-  `*.hcaptcha.com` to Frame-only hosts in Site Settings > Hosts.
+  `*.hcaptcha.com` and `accounts.youtube.com` to Frame-only hosts in
+  Site Settings > Hosts.
 - A crash on Continue with Google: WebKitGTK 2.54 aborts when a pop-up
   is answered the way wxWidgets 3.2 does (with the same web view). The
   browser now answers pop-ups itself (security.md, Pop-up windows).

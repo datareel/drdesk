@@ -31,6 +31,7 @@ The DataReel Secure Browser security policy library. See sbpolicy.h.
 // ----------------------------------------------------------- //
 
 #include "sbpolicy.h"
+#include "sbsha256.h"
 
 #include "gxconfig.h"
 #include "gxshttpc.h"
@@ -48,6 +49,7 @@ The DataReel Secure Browser security policy library. See sbpolicy.h.
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <sstream>
@@ -61,7 +63,7 @@ namespace fs = std::filesystem;
 
 namespace sbpolicy {
 
-static const char *kVersion = "1.5.0";
+static const char *kVersion = "1.5.1";
 
 const char *Version() { return kVersion; }
 
@@ -904,12 +906,9 @@ bool LoadSite(const std::string &file_name, SiteProfile &p, std::string &err)
   return true;
 }
 
-bool SaveSite(const std::string &dir, const SiteProfile &p, std::string &err)
+static std::string site_text(const SiteProfile &p)
+// The site file's text, as SaveSite writes it
 {
-  if(!ValidateProfile(p, err)) return false;
-  std::error_code ec;
-  fs::create_directories(dir, ec);
-  restrict_permissions(dir, true);
   auto b = [](bool v) { return v ? "1" : "0"; };
   std::ostringstream s;
   s << "# DataReel Secure Browser site profile\n"
@@ -952,7 +951,16 @@ bool SaveSite(const std::string &dir, const SiteProfile &p, std::string &err)
     << "epdb_record = " << p.epdb_record << "\n"
     << "login_user_selector = " << p.login_user_selector << "\n"
     << "login_pass_selector = " << p.login_pass_selector << "\n";
-  return write_file_atomic(SiteFileName(dir, p.id), s.str(), err);
+  return s.str();
+}
+
+bool SaveSite(const std::string &dir, const SiteProfile &p, std::string &err)
+{
+  if(!ValidateProfile(p, err)) return false;
+  std::error_code ec;
+  fs::create_directories(dir, ec);
+  restrict_permissions(dir, true);
+  return write_file_atomic(SiteFileName(dir, p.id), site_text(p), err);
 }
 
 bool DeleteSite(const std::string &dir, const std::string &id, std::string &err)
@@ -993,13 +1001,34 @@ std::vector<SiteProfile> LoadSites(const std::string &dir, std::vector<std::stri
   return sites;
 }
 
+static std::string text_sha256(const std::string &text)
+{
+  sbsha256::SHA256 h;
+  h.Update(text.data(), text.size());
+  return h.FinalHex();
+}
+
+static bool file_sha256(const std::string &file_name, std::string &hex)
+{
+  std::error_code ec;
+  auto size = fs::file_size(file_name, ec);
+  if(ec || size > 64 * 1024) return false;
+  std::ifstream in(file_name, std::ios::binary);
+  std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  if(!in && !in.eof()) return false;
+  hex = text_sha256(text);
+  return true;
+}
+
 bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_dir,
 		      const std::string &seeded_file, std::vector<std::string> &added,
-		      std::vector<std::string> &errors)
+		      std::vector<std::string> &errors, std::vector<std::string> *updated)
 {
   std::error_code ec;
   if(!fs::is_directory(default_dir, ec)) return true;
-  std::vector<std::string> seeded;
+  // "id" or "id sha256": the SHA-256 of the site file as it was written
+  // here, so an unchanged copy can follow a newer default (12/06/2026)
+  std::vector<std::pair<std::string, std::string>> seeded;
   {
     auto size = fs::file_size(seeded_file, ec);
     if(!ec && size <= 64 * 1024) {
@@ -1007,12 +1036,19 @@ bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_d
       std::string line;
       while(std::getline(in, line)) {
 	line = trim(line);
-	if(IsValidSiteId(line)) seeded.push_back(line);
+	size_t sp = line.find(' ');
+	std::string id = line.substr(0, sp), hash;
+	if(sp != std::string::npos) hash = trim(line.substr(sp + 1));
+	if(hash.size() != 64 || hash.find_first_not_of("0123456789abcdef") != std::string::npos) {
+	  hash.clear();
+	}
+	if(IsValidSiteId(id)) seeded.push_back({ id, hash });
       }
     }
   }
-  auto known = [&seeded](const std::string &id) {
-    return std::find(seeded.begin(), seeded.end(), id) != seeded.end();
+  auto known = [&seeded](const std::string &id) -> std::pair<std::string, std::string> * {
+    for(auto &e : seeded) if(e.first == id) return &e;
+    return nullptr;
   };
   std::vector<std::string> files;
   for(const auto &entry : fs::directory_iterator(default_dir, ec)) {
@@ -1029,23 +1065,49 @@ bool SeedDefaultSites(const std::string &default_dir, const std::string &sites_d
       errors.push_back(f + ": file name is not a valid site id");
       continue;
     }
-    if(known(id)) continue;
+    auto *entry = known(id);
+    std::string target = SiteFileName(sites_dir, id);
+    if(entry) {
+      // Added before: follow a newer default only while the user's copy
+      // is exactly what was written here (not changed, not removed)
+      if(entry->second.empty() || !fs::exists(target, ec)) continue;
+      std::string now;
+      if(!file_sha256(target, now) || now != entry->second) continue;
+      SiteProfile p;
+      std::string err;
+      if(!LoadSite(f, p, err)) {
+	errors.push_back(err);
+	continue;
+      }
+      std::string text = site_text(p), hash = text_sha256(text);
+      if(hash == entry->second) continue;
+      if(!SaveSite(sites_dir, p, err)) {
+	errors.push_back(err);
+	continue;
+      }
+      entry->second = hash;
+      if(updated) updated->push_back(id);
+      changed = true;
+      continue;
+    }
+    std::string hash;
     // A site of the user's own with this id is never replaced
-    if(!fs::exists(SiteFileName(sites_dir, id), ec)) {
+    if(!fs::exists(target, ec)) {
       SiteProfile p;
       std::string err;
       if(!LoadSite(f, p, err) || !SaveSite(sites_dir, p, err)) {
 	errors.push_back(err);
 	continue;
       }
+      hash = text_sha256(site_text(p));
       added.push_back(id);
     }
-    seeded.push_back(id);
+    seeded.push_back({ id, hash });
     changed = true;
   }
   if(!changed) return true;
   std::string text, err;
-  for(const auto &id : seeded) text += id + "\n";
+  for(const auto &e : seeded) text += e.first + (e.second.empty() ? "" : " " + e.second) + "\n";
   if(!write_file_atomic(seeded_file, text, err)) {
     errors.push_back(err);
     return false;

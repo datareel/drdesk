@@ -655,6 +655,40 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
   added.clear(); errors.clear();
   CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors));
   CHECK(added.size() == 1 && added[0] == "delta");
+  // 12/06/2026: a changed default replaces an unchanged copy only
+  {
+    std::vector<std::string> upd;
+    SiteProfile d2 = d;
+    d2.frame_hosts = { "frames.delta.example" };
+    CHECK(SaveSite(defaults, d2, err));
+    a.name = "Alpha 2";
+    CHECK(SaveSite(defaults, a, err)); // alpha was removed by the user
+    added.clear(); errors.clear();
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd));
+    CHECK(added.empty() && upd.size() == 1 && upd[0] == "delta");
+    CHECK(!fs::exists(SiteFileName(sites, "alpha")));
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.frame_hosts == d2.frame_hosts);
+    // Nothing new: nothing written
+    upd.clear();
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    // The user changes delta; a newer default leaves it alone
+    q.idle_minutes = 3;
+    CHECK(SaveSite(sites, q, err));
+    d2.frame_hosts = { "other.delta.example" };
+    CHECK(SaveSite(defaults, d2, err));
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.idle_minutes == 3 &&
+	  q.frame_hosts == std::vector<std::string>{ "frames.delta.example" });
+    // An entry from 1.5.0 (id only) is never updated
+    {
+      std::ofstream o(seeded, std::ios::trunc);
+      o << "alpha\ncharlie\ndelta\n";
+    }
+    SiteProfile e2 = NewSiteProfile("delta", "Delta", "https://delta.example/");
+    CHECK(SaveSite(sites, e2, err));
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.frame_hosts.empty());
+  }
   // No default folder: nothing to do
   added.clear(); errors.clear();
   CHECK(SeedDefaultSites(defaults + "-none", sites, seeded, added, errors) && added.empty());

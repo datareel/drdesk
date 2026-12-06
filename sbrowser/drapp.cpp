@@ -230,12 +230,13 @@ bool WinApp::OnInit()
   // own sites once. Not with an administrator's site folder or locked
   // sites: the administrator chooses those sites.
   if(!IsSiteMode() && g_settings.sites_dir.empty() && !g_settings.lock_sites) {
-    std::vector<std::string> added, errors;
+    std::vector<std::string> added, errors, updated;
     sbpolicy::SeedDefaultSites(ToStd(g_paths.programDir + wxFILE_SEP_PATH + "default-sites"),
 			       ToStd(g_paths.sitesDir),
 			       ToStd(g_paths.userDir + wxFILE_SEP_PATH + "default-sites-added.txt"),
-			       added, errors);
+			       added, errors, &updated);
     for(const auto &id : added) sbpolicy::Audit(id, "default site added");
+    for(const auto &id : updated) sbpolicy::Audit(id, "default site updated to this release's");
     for(const auto &e : errors) sbpolicy::Audit("", "default site not added: " + e);
   }
 
