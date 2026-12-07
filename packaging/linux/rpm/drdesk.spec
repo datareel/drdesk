@@ -20,7 +20,7 @@
 
 Name:           drdesk
 Version:        2.0.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        DataReel Desktop (DRDesk): the DataReel Secure Browser
 License:        LGPL-3.0-or-later
 URL:            https://datareel.com/info_drdesk.php
@@ -60,6 +60,12 @@ chmod -R go-w %{buildroot}/opt
 %{_datadir}/icons/hicolor/*/apps/drdesk*
 
 %changelog
+* Sun Dec 06 2026 DataReel Software Development <https://datareel.com> - 2.0.0-3
+- Built with DataReel 7.5.2
+- The Claude Code site allows the frames artifacts and connector views
+  load from (*.claudeusercontent.com, *.claudemcpcontent.com)
+- Import libraries are no longer installed
+
 * Sun Dec 06 2026 DataReel Software Development <https://datareel.com> - 2.0.0-2
 - The Secure Browser with the Claude Code default site and the Recent menu
 - Pop-ups no longer close a site on WebKitGTK 2.54 (RHEL 10); sign-in
