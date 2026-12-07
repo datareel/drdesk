@@ -18,7 +18,8 @@ server before it was merged.
   connector views load from (`*.claudeusercontent.com`,
   `*.claudemcpcontent.com`). A default site the user has
   not changed now follows a changed default in a later release
-  (sbpolicy 1.5.1, 296 checks).
+  (sbpolicy 1.5.1, 296 checks). On Linux the windows are named
+  drdesk-sbrowser, so the taskbar shows the browser's icon.
 
 - Secure Browser: Claude Code site (12/04/2026). The browser ships a
   default site for Claude Code on the web, its Remote Control sessions

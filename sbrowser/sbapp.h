@@ -174,6 +174,7 @@ public:
 class WinApp : public drdeskfw::App
 {
 public:
+  WinApp();
   bool OnInit() override;
   int OnExit() override;
   int FilterEvent(wxEvent &event) override;

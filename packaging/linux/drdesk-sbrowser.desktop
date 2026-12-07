@@ -8,6 +8,7 @@ Comment=Locked-down browser for banking, brokerage and other web apps (DataReel 
 Exec=env -u LD_LIBRARY_PATH /opt/drdesk/sbrowser/sbrowser
 Icon=drdesk-sbrowser
 StartupNotify=true
+StartupWMClass=drdesk-sbrowser
 Terminal=false
 Type=Application
 Categories=Network;WebBrowser;

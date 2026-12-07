@@ -62,6 +62,9 @@ the choice between the launcher and a site window.
 // The program icon is a generic globe, not the DataReel atom: the
 // window is a browser. icons/drapp.ico is the Windows .exe icon.
 #include "icons/browser_icon_png.h"
+#if defined(__WXGTK__)
+#include <glib.h>
+#endif
 
 IMPLEMENT_APP(WinApp)
 
@@ -186,6 +189,17 @@ bool WinApp::SetupPaths(wxString &err)
 #endif
   make_private_dir(g_paths.ramDir);
   return true;
+}
+
+WinApp::WinApp()
+{
+#if defined(__WXGTK__)
+  // The desktop matches windows to drdesk-sbrowser.desktop by this name
+  // (the Wayland app_id and the X11 WM_CLASS). Without it GTK uses the
+  // executable's name, sbrowser-app, and the taskbar shows no icon
+  // (12/06/2026). Set before GTK starts, which keeps a name already set.
+  g_set_prgname("drdesk-sbrowser");
+#endif
 }
 
 bool WinApp::OnInit()

@@ -65,6 +65,8 @@ chmod -R go-w %{buildroot}/opt
 - The Claude Code site allows the frames artifacts and connector views
   load from (*.claudeusercontent.com, *.claudemcpcontent.com)
 - Import libraries are no longer installed
+- The taskbar shows the Secure Browser's icon (the windows now match
+  drdesk-sbrowser.desktop)
 
 * Sun Dec 06 2026 DataReel Software Development <https://datareel.com> - 2.0.0-2
 - The Secure Browser with the Claude Code default site and the Recent menu
