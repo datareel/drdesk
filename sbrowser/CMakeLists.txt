@@ -303,10 +303,13 @@ endif()
 # ---------------------------------------------------------------------
 # Install: one folder, manifest written again for the installed files
 # ---------------------------------------------------------------------
+# Import and static libraries (datareel.lib, sbpolicy.lib) are not
+# needed to run and are not in the manifest: install them only with
+# --component devel (12/06/2026)
 install(TARGETS sbrowser sbrowser-app sbpolicy datareel
   RUNTIME DESTINATION ${SB_INSTALL_DIR}
   LIBRARY DESTINATION ${SB_INSTALL_DIR}
-  ARCHIVE DESTINATION ${SB_INSTALL_DIR}/lib)
+  ARCHIVE DESTINATION ${SB_INSTALL_DIR}/lib COMPONENT devel EXCLUDE_FROM_ALL)
 install(FILES config/baseline.cfg config/policy.cfg.sample DESTINATION ${SB_INSTALL_DIR})
 install(FILES ${SB_SAMPLE_SITES} DESTINATION ${SB_INSTALL_DIR}/sample-sites)
 install(FILES ${SB_DEFAULT_SITES} DESTINATION ${SB_INSTALL_DIR}/default-sites)
