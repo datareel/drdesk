@@ -195,6 +195,17 @@ static void test_profiles(const std::string &work)
   CHECK(q.cert_pins.size() == 1 && q.idle_minutes == 7);
   CHECK(q.storage == StorageMode::KeepSiteData && q.vault_login && q.allow_popups);
   CHECK(!q.allow_downloads && q.block_screen_capture);
+  CHECK(!q.spell_check); // Off unless a site turns it on
+  {
+    SiteProfile sp = p;
+    sp.id = "spell-site";
+    sp.spell_check = true;
+    SiteProfile r;
+    std::string sdir = dir + "/spell";
+    fs::create_directories(sdir);
+    CHECK(SaveSite(sdir, sp, err) && LoadSite(SiteFileName(sdir, "spell-site"), r, err));
+    CHECK(r.spell_check);
+  }
   CHECK(q.epdb_record == "My Bank" && q.epdb_database == p.epdb_database);
   CHECK(q.allow_client_cert && q.allow_security_key && !q.auto_fill);
   CHECK(q.links.size() == 2 && q.links[0].name == "Statements" &&
@@ -707,6 +718,7 @@ static void test_default_sites(const std::string &tests_dir, const std::string &
   CHECK(LoadSite(shipped, cc, err));
   CHECK(cc.id == "claude-code" && cc.start_url == "https://claude.ai/code");
   CHECK(cc.storage == StorageMode::KeepAll && cc.allow_popups && !cc.allow_js_clipboard);
+  CHECK(cc.spell_check);
   CHECK(!cc.clear_clipboard_on_close && cc.block_screen_capture && cc.tls_precheck);
   CHECK(!cc.allow_webrtc && !cc.allow_media_devices && !cc.allow_geolocation);
   CHECK(cc.cert_pins.empty() && cc.links.size() == 5 && cc.recent_pages == 20);

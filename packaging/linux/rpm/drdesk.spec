@@ -20,7 +20,7 @@
 
 Name:           drdesk
 Version:        2.0.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        DataReel Desktop (DRDesk): the DataReel Secure Browser
 License:        LGPL-3.0-or-later
 URL:            https://datareel.com/info_drdesk.php
@@ -30,6 +30,8 @@ ExclusiveArch:  x86_64
 Requires:       /usr/bin/epdb_auth_tool
 Requires:       /usr/bin/fcrypt
 Requires:       /usr/bin/fdecrypt
+# Dictionaries for sites with spell_check (the Claude Code site)
+Recommends:     hunspell-en-US
 
 %description
 DataReel Desktop (DRDesk) is a GUI application framework for Windows and
@@ -60,6 +62,11 @@ chmod -R go-w %{buildroot}/opt
 %{_datadir}/icons/hicolor/*/apps/drdesk*
 
 %changelog
+* Fri Dec 11 2026 DataReel Software Development <https://datareel.com> - 2.0.0-4
+- Spell checking per site (spell_check), on for the Claude Code site:
+  checked on this computer with hunspell, suggestions in the right-click
+  menu, no word list is written
+
 * Sun Dec 06 2026 DataReel Software Development <https://datareel.com> - 2.0.0-3
 - Built with DataReel 7.5.2
 - The Claude Code site allows the frames artifacts and connector views

@@ -6,6 +6,13 @@ server before it was merged.
 
 ## Unreleased
 
+- Secure Browser: spell checking per site (12/11/2026). `spell_check`
+  (Site Settings > Features, off by default, on in the Claude Code
+  site) checks spelling on the computer with the system's hunspell
+  dictionaries on Linux and shows up to 5 suggestions in the right-click
+  menu, never "Learn Spelling". WebView2 on Windows checks spelling
+  itself and has no switch. sbpolicy 1.5.2.
+
 - Secure Browser fixes from RHEL 10 testing (12/05/2026): a site no
   longer closes when a page opens a pop-up (WebKitGTK 2.54 aborted on
   wxWidgets 3.2's answer); with `allow_popups` the pop-up gets a small

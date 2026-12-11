@@ -49,6 +49,7 @@ another browser, or add the host in Site Settings.
 | `allow_security_key` | 1 | 0 | A security key or passkey for GitHub or Google sign-in (Linux; WebView2 has its own). Only for the site's own hosts. |
 | `recent_pages`, `recent_paths` | 20, `/code/session_ /chat/` | off | The Recent menu (below). |
 | `allow_js_clipboard` | 0 | 0 | Not needed: copy buttons write with a click, and Ctrl+V paste (screenshots too) gives the page what you pasted. Only page scripts reading the clipboard by themselves need it. |
+| `spell_check` | 0 | 1 | Spelling is checked on this computer (hunspell dictionaries on Linux, the Windows spell checker in WebView2); up to 5 suggestions in the right-click menu, with no "Learn Spelling", so nothing typed is saved to a word list. |
 | `block_screen_capture` | 1 | 1 | Unchanged. Screenshots of other windows still paste into Claude. |
 | `tls_precheck` | 1 | 1 | Unchanged: DataReel checks claude.ai's certificate before the page loads. |
 | `cert_pins` | none | optional | claude.ai's certificate is renewed every few months; a pin would stop the site after each renewal. |

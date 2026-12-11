@@ -95,7 +95,7 @@ page("sites.html", "Adding and Organizing Sites", '''
 <tr><td>Hosts</td><td>Allowed hosts, frame-only hosts, certificate pins, and the DataReel TLS check.</td></tr>
 <tr><td>Links</td><td>The site's other pages (Gmail, Drive...), one "Name | https://..." per line.</td></tr>
 <tr><td>Privacy &amp; storage</td><td>What is kept when the site closes, the user agent, clipboard clearing and screen capture.</td></tr>
-<tr><td>Features</td><td>JavaScript, pop-ups, downloads, clipboard, WebRTC, camera and microphone, notifications, location, full screen. Everything not ticked is refused without asking.</td></tr>
+<tr><td>Features</td><td>JavaScript, pop-ups, downloads, clipboard, spell checking, WebRTC, camera and microphone, notifications, location, full screen. Everything not ticked is refused without asking.</td></tr>
 <tr><td>Sign-in</td><td>The user name and password, automatic fill, smart card and security key sign-in.</td></tr>
 </table>
 <h2>Allowed hosts</h2>
@@ -296,7 +296,7 @@ page("settings.html", "Settings Reference", '''
 <tr><td>User agent</td><td>the default</td><td>For sites that check the browser (Chase).</td></tr>
 <tr><td>Clear the clipboard when the site closes</td><td>on</td><td></td></tr>
 <tr><td>Keep the window out of screenshots</td><td>on</td><td>Windows 10 2004 and later.</td></tr>
-<tr><td>Features</td><td>JavaScript on, the rest off</td><td>Pop-ups, downloads, clipboard, WebRTC, camera and microphone, notifications, location, full screen.</td></tr>
+<tr><td>Features</td><td>JavaScript on, the rest off</td><td>Pop-ups, downloads, clipboard, spell checking, WebRTC, camera and microphone, notifications, location, full screen.</td></tr>
 <tr><td>User name, Password</td><td></td><td>Kept in the password database.</td></tr>
 <tr><td>Fill in automatically</td><td>on</td><td>Types the saved sign-in as its fields appear.</td></tr>
 <tr><td>Allow certificate sign-in</td><td>off</td><td>Smart card or YubiKey PIV certificate.</td></tr>

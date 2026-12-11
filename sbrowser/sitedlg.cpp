@@ -130,7 +130,7 @@ private:
   wxCheckBox *clearClip, *noCapture;
   wxTextCtrl *agent;
   // Features
-  wxCheckBox *js, *popups, *downloads, *clip, *webrtc, *media, *notif, *geo, *full;
+  wxCheckBox *js, *popups, *downloads, *clip, *spell, *webrtc, *media, *notif, *geo, *full;
   // Sign-in
   wxTextCtrl *user, *pass;
   wxFilePickerCtrl *epdb;
@@ -311,6 +311,8 @@ SiteDialog::SiteDialog(wxWindow *parent, sbpolicy::SiteProfile &p, bool is_new,
     popups = AddCheck(pg, s, "Pop-up windows (opened in this window)", p.allow_popups);
     downloads = AddCheck(pg, s, "Downloads (statements, tax forms)", p.allow_downloads);
     clip = AddCheck(pg, s, "Page scripts may read the clipboard", p.allow_js_clipboard);
+    spell = AddCheck(pg, s, "Check spelling (on this computer, with its dictionaries)",
+		     p.spell_check);
     webrtc = AddCheck(pg, s, "WebRTC (video calls)", p.allow_webrtc);
     media = AddCheck(pg, s, "Camera and microphone", p.allow_media_devices);
     notif = AddCheck(pg, s, "Notifications", p.allow_notifications);
@@ -489,6 +491,7 @@ bool SiteDialog::Collect(sbpolicy::SiteProfile &o, std::string &err)
   o.allow_popups = popups->GetValue();
   o.allow_downloads = downloads->GetValue();
   o.allow_js_clipboard = clip->GetValue();
+  o.spell_check = spell->GetValue();
   o.allow_webrtc = webrtc->GetValue();
   o.allow_media_devices = media->GetValue();
   o.allow_notifications = notif->GetValue();

@@ -329,6 +329,18 @@ search; nothing leaves the page.</p>
 In also look inside open shadow roots (Chase's sign-in fields are web
 components), and their input events leave the shadow root (<code>composed</code>),
 so the component sees the value. Closed shadow roots cannot be reached.</p>
+<h2 id="spell-checking-12112026">Spell checking (12/11/2026)</h2>
+<p>Off for every site unless its <code>spell_check</code> setting is on (the Claude
+Code default site turns it on). On Linux WebKitGTK checks words with
+enchant and the system's hunspell dictionaries, in the language of the
+user's locale (en_US if none): nothing typed leaves the computer. The
+right-click menu then shows up to 5 suggestions for a misspelled word,
+but never "Ignore Spelling" or "Learn Spelling", so no typed text is
+written to a personal word list. With the setting off, spelling is not
+checked at all, as before.</p>
+<p>On Windows WebView2 checks spelling with the Windows spell checker
+(also on the computer) and has no setting to turn it off; the setting
+does not change it, and the menu keeps only its editing items.</p>
 <h2 id="limits">Limits</h2>
 <ol>
 <li><strong>The engine is the security boundary.</strong> The browser removes

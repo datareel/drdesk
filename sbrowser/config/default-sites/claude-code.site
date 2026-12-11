@@ -48,6 +48,9 @@ allow_downloads = 1
 # Copy buttons and Ctrl+V paste (images too) work without it; it only
 # lets page scripts read the clipboard
 allow_js_clipboard = 0
+# Spelling checked on this computer with the system's dictionaries
+# (hunspell on Linux); suggestions in the right-click menu
+spell_check = 1
 allow_webrtc = 0
 allow_media_devices = 0
 # A notice when a session finishes (asked once each session)

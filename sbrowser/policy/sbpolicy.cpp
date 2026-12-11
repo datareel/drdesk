@@ -63,7 +63,7 @@ namespace fs = std::filesystem;
 
 namespace sbpolicy {
 
-static const char *kVersion = "1.5.1";
+static const char *kVersion = "1.5.2";
 
 const char *Version() { return kVersion; }
 
@@ -871,6 +871,7 @@ bool LoadSite(const std::string &file_name, SiteProfile &p, std::string &err)
   p.allow_popups = parse_bool(cfg, "allow_popups", false);
   p.allow_downloads = parse_bool(cfg, "allow_downloads", false);
   p.allow_js_clipboard = parse_bool(cfg, "allow_js_clipboard", false);
+  p.spell_check = parse_bool(cfg, "spell_check", false);
   p.allow_webrtc = parse_bool(cfg, "allow_webrtc", false);
   p.allow_media_devices = parse_bool(cfg, "allow_media_devices", false);
   p.allow_notifications = parse_bool(cfg, "allow_notifications", false);
@@ -929,6 +930,7 @@ static std::string site_text(const SiteProfile &p)
     << "allow_popups = " << b(p.allow_popups) << "\n"
     << "allow_downloads = " << b(p.allow_downloads) << "\n"
     << "allow_js_clipboard = " << b(p.allow_js_clipboard) << "\n"
+    << "spell_check = " << b(p.spell_check) << "\n"
     << "allow_webrtc = " << b(p.allow_webrtc) << "\n"
     << "allow_media_devices = " << b(p.allow_media_devices) << "\n"
     << "allow_notifications = " << b(p.allow_notifications) << "\n"

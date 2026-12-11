@@ -1292,6 +1292,19 @@ static gboolean on_context_menu(WebKitWebView *, WebKitContextMenu *menu, GdkEve
 {
   std::vector<WebKitContextMenuItem *> keep;
   GList *items = webkit_context_menu_get_items(menu);
+  // 12/11/2026: with spell_check, up to 5 spelling suggestions come
+  // first. "Ignore Spelling" and "Learn Spelling" are never kept, so
+  // nothing typed is written to a word list.
+  int guesses = 0;
+  for(GList *l = items; l; l = l->next) {
+    WebKitContextMenuItem *item = WEBKIT_CONTEXT_MENU_ITEM(l->data);
+    if(webkit_context_menu_item_get_stock_action(item) ==
+       WEBKIT_CONTEXT_MENU_ACTION_SPELLING_GUESS && guesses < 5) {
+      keep.push_back(WEBKIT_CONTEXT_MENU_ITEM(g_object_ref(item)));
+      guesses++;
+    }
+  }
+  if(guesses > 0) keep.push_back(webkit_context_menu_item_new_separator());
   for(GList *l = items; l; l = l->next) {
     WebKitContextMenuItem *item = WEBKIT_CONTEXT_MENU_ITEM(l->data);
     switch(webkit_context_menu_item_get_stock_action(item)) {
@@ -1504,9 +1517,21 @@ void Harden(wxWebView *web, SiteFrame *frame)
   if(!webkit_web_context_get_favicon_database_directory(ctx)) {
     webkit_web_context_set_favicon_database_directory(ctx, NULL);
   }
-  // Do not let the engine check spelling against the user's
-  // dictionaries or remember form text
-  webkit_web_context_set_spell_checking_enabled(ctx, FALSE);
+  // Spelling: off unless the site turns it on (spell_check). Checked on
+  // this computer with enchant and its hunspell dictionaries; no text
+  // leaves it, and the menu has no "Learn Spelling" (12/11/2026).
+  webkit_web_context_set_spell_checking_enabled(ctx, p.spell_check ? TRUE : FALSE);
+  if(p.spell_check) {
+    std::string lang = "en_US";
+    for(const gchar * const *n = g_get_language_names(); n && *n; n++) {
+      std::string l = *n; // "en_US.UTF-8", "en_US", "en", "C"
+      size_t cut = l.find_first_of(".@");
+      if(cut != std::string::npos) l.resize(cut);
+      if(l.size() >= 2 && l != "C" && l != "POSIX") { lang = l; break; }
+    }
+    const gchar *langs[] = { lang.c_str(), nullptr };
+    webkit_web_context_set_spell_checking_languages(ctx, langs);
+  }
 }
 
 void Detach(wxWebView *web, SiteFrame *frame)

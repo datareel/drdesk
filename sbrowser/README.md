@@ -163,6 +163,7 @@ bank template and a Webull profile.
 | `folder` | | Launcher folder, such as `Banking` or `Brokerage/Retirement`; empty for the top level |
 | `storage` | `ephemeral` | `ephemeral`, `keep-site-data` or `keep-all` |
 | `allow_javascript` | 1 | |
+| `spell_check` | 0 | Check spelling on this computer, with suggestions in the right-click menu (Linux; WebView2 on Windows checks spelling itself) |
 | `allow_popups`, `allow_downloads`, `allow_js_clipboard`, `allow_webrtc`, `allow_media_devices`, `allow_notifications`, `allow_geolocation`, `allow_fullscreen` | 0 | Feature switches |
 | `block_screen_capture` | 1 | Windows 10 2004 and later |
 | `clear_clipboard_on_close` | 1 | |

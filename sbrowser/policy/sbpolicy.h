@@ -154,6 +154,7 @@ struct SBPOLICY_API SiteProfile
   bool allow_popups = false;        // Opened in the same window if allowed
   bool allow_downloads = false;     // Statements and tax forms
   bool allow_js_clipboard = false;  // Page scripts reading the clipboard
+  bool spell_check = false;         // Spelling checked on this computer only
   bool allow_webrtc = false;        // Video chat with an adviser
   bool allow_media_devices = false; // Camera and microphone
   bool allow_notifications = false;
