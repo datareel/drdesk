@@ -53,7 +53,7 @@ wget https://datareel.com/downloads/datareel/datareel-<version>.tar.gz.sha256sum
 sha256sum -c datareel-<version>.tar.gz.sha256sum
 tar xzf datareel-<version>.tar.gz
 mv datareel-<version> datareel
-git clone git@prod-git:datareel/drdesk drdesk   # DataReel developers; others ask at https://datareel.com/contact.php
+git clone https://github.com/datareel/drdesk.git drdesk
 ```
 
 The resulting layout:
