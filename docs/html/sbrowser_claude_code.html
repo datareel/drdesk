@@ -266,6 +266,15 @@ screen capture blocking, and one process per site.</p>
     site whose hosts were edited keeps them: add both to Frame-only hosts
     in Site Settings &gt; Hosts.</li>
 </ul>
+<h2 id="known-limits">Known limits</h2>
+<ul>
+<li>Artifacts on Linux (12/07/2026): claude.ai's artifact viewer shows
+    "This browser isn't supported" in WebKit browsers, Safari included,
+    so the Linux site (WebKitGTK) cannot open artifacts. Chats, Claude
+    Code sessions and Remote Control are not affected. Open an artifact
+    in another browser. A Chrome user agent does not help: claude.ai's
+    bot check then loops. On Windows the site uses WebView2 (Chromium).</li>
+</ul>
 <h2 id="to-check-on-a-desktop">To check on a desktop</h2>
 <p>Check on Linux (WebKitGTK) and Windows (WebView2):</p>
 <ol>

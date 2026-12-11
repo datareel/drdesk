@@ -146,6 +146,15 @@ On RHEL 10.3 (WebKitGTK 2.54.3), 12/05/2026, the first build showed:
   site whose hosts were edited keeps them: add both to Frame-only hosts
   in Site Settings > Hosts.
 
+## Known limits
+
+- Artifacts on Linux (12/07/2026): claude.ai's artifact viewer shows
+  "This browser isn't supported" in WebKit browsers, Safari included,
+  so the Linux site (WebKitGTK) cannot open artifacts. Chats, Claude
+  Code sessions and Remote Control are not affected. Open an artifact
+  in another browser. A Chrome user agent does not help: claude.ai's
+  bot check then loops. On Windows the site uses WebView2 (Chromium).
+
 ## To check on a desktop
 
 Check on Linux (WebKitGTK) and Windows (WebView2):
