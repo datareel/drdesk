@@ -16,6 +16,7 @@ repository is `drdesk`.
 | [New application template](templates/newapp/README.md) | Starting a new application from `templates/newapp` |
 | [DataReel Secure Browser](sbrowser/README.md) | The DataReel Secure Browser, and its [security design](sbrowser/docs/security.md) |
 | [Changelog](CHANGELOG.md) | What changed in each release |
+| [AI-assisted guide](AGENTS.md) | For AI coding assistants, with the [task guides](docs/ai/README.md): the rules, approval and human-in-the-loop requirements, builds, upgrades, forks and support |
 
 The same guides as HTML pages are in `docs/html` (open
 `docs/html/index.html`); `python3 docs/bin/make_html_docs.py` writes them
