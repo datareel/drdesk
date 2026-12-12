@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ---------- Include File Description and Details  ---------- //
@@ -110,7 +110,14 @@ enum {
   SB_NAV_LINK_FIRST,
   SB_NAV_LINK_LAST = SB_NAV_LINK_FIRST + sbpolicy::kMaxSiteLinks - 1,
   SB_SITE_LINK_FIRST,
-  SB_SITE_LINK_LAST = SB_SITE_LINK_FIRST + sbpolicy::kMaxSiteLinks - 1
+  SB_SITE_LINK_LAST = SB_SITE_LINK_FIRST + sbpolicy::kMaxSiteLinks - 1,
+  SB_NAV_RECENT,
+  SB_NAV_RECENT_CLEAR,
+  SB_NAV_RECENT_FIRST,
+  SB_NAV_RECENT_LAST = SB_NAV_RECENT_FIRST + sbpolicy::kMaxRecentPages - 1,
+  SB_NAV_FIND,
+  SB_NAV_FIND_NEXT,
+  SB_NAV_FIND_PREV
 };
 
 // --------------------------------------------------------------
@@ -167,6 +174,7 @@ public:
 class WinApp : public drdeskfw::App
 {
 public:
+  WinApp();
   bool OnInit() override;
   int OnExit() override;
   int FilterEvent(wxEvent &event) override;
@@ -345,6 +353,18 @@ private:
   void OnLinksTool(wxCommandEvent &);
   void OnAddLink(wxCommandEvent &);
   void OnGotoTimer(wxTimerEvent &);
+  // 12/04/2026: recent pages (site.recent_pages)
+  void FillRecentMenu(wxMenu *m);
+  void RebuildRecent();
+  void NoteRecentPage();
+  void OnRecent(wxCommandEvent &event);
+  void OnRecentTool(wxCommandEvent &);
+  void OnRecentClear(wxCommandEvent &);
+  // 12/05/2026: find in page
+  void OnFind(wxCommandEvent &);
+  void OnFindNext(wxCommandEvent &event);
+  void FindText(bool backwards, bool again);
+  void CloseFind();
 
   void OnNavigating(wxWebViewEvent &event);
   void OnNewWindow(wxWebViewEvent &event);
@@ -367,12 +387,20 @@ private:
   wxString profileDir;
   wxWebView *web = nullptr;
   wxInfoBar *info = nullptr;
+  wxPanel *findBar = nullptr;     // Find in page (Ctrl+F), hidden until used
+  wxTextCtrl *findText = nullptr;
+  wxCheckBox *findCase = nullptr;
+  wxStaticText *findCount = nullptr;
   wxString pageTitle;
   wxTextCtrl *lockText = nullptr; // Lock state and the address (read only)
   wxTimer idleTimer;
   wxTimer engineTimer;
   wxTimer gotoTimer;         // The launcher's "go to link" requests
   wxMenu *linksMenu = nullptr;
+  wxMenu *recentMenu = nullptr;
+  std::vector<sbpolicy::RecentPage> recent; // Newest first
+  std::string recentUrl;     // The last page looked at for the list
+  std::string recentTitle;
   int engineWaits = 0;
   bool engineReady = false;
   bool tlsDone = false;

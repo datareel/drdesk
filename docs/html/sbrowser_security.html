@@ -187,6 +187,24 @@ is typing, and is logged.</p>
     relying party refused, and no WebAuthn with the setting off. 1.3.2
     signed in to Google with a real YubiKey on RHEL 10 (12/03/2026).</li>
 </ul>
+<h2 id="default-sites-and-recent-pages-12042026">Default sites and recent pages (12/04/2026)</h2>
+<p><code>default-sites/</code> in the program folder (owned by root, like the rest of
+it) holds sites the launcher copies into the user's sites once: each
+file is loaded and validated like an imported site, a user's site with
+the same ID is never replaced, and the IDs added are kept in the user
+folder so a removed default is not added again. With each ID goes the
+SHA-256 of the file as written; a default changed by a later release
+replaces the user's copy only while that copy still has this SHA-256,
+so a site the user edited is never overwritten. Nothing is added when
+the administrator sets <code>sites_dir</code> or <code>lock_sites</code>. The one default,
+Claude Code, and its tradeoffs against a bank site are in
+<a href="sbrowser_claude_code.html">claude-code.md</a>.</p>
+<p>A site with <code>recent_pages</code> keeps its last pages in
+<code>sbrowser-recent.txt</code> in its own data folder, so the list is encrypted
+and wiped with the site's data. Only <code>https://host/path</code> and the page
+title are kept (no query or fragment), and every address read back is
+checked against the site's hosts and <code>recent_paths</code> before it is shown
+or opened.</p>
 <h2 id="the-password-database">The password database</h2>
 <ul>
 <li>One EPDB database for all sites (<code>sbrowser.ehd</code> in
@@ -282,6 +300,47 @@ is typing, and is logged.</p>
 computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security &gt; Check Now; the results
 are in Security &gt; Security Status.</p>
+<h2 id="pop-up-windows-the-right-click-menu-and-find-12052026">Pop-up windows, the right-click menu and Find (12/05/2026)</h2>
+<p><strong>Pop-ups (Linux).</strong> wxWidgets 3.2 answers the engine's request for a
+new window with the site's own web view, and turns the pop-up into a
+navigation. WebKitGTK 2.54 (RHEL 10) checks that the answer is a new
+view related to the site's and aborts the program otherwise, so the
+first <code>window.open</code> closed the site. The browser now answers the
+request itself:</p>
+<ul>
+<li><code>allow_popups = 0</code>: no window, and "Blocked" in the site window.</li>
+<li><code>allow_popups = 1</code>: a small window with a web view related to the
+    site's (same process, session and settings; <code>window.opener</code> works,
+    which sign-in pop-ups such as Google's need), if its first address is
+    on the site's allowed hosts. The same navigation and response checks,
+    permission rules and right-click menu apply in it; it never answers
+    password or certificate requests; at most four are open; it closes
+    with the site window. The audit log records each one.</li>
+</ul>
+<p>On Windows, pop-ups still load in the site's own window.</p>
+<p><strong>Right-click menu.</strong> Only Cut, Copy, Paste, Paste as Plain Text,
+Delete, Select All and Copy Link are left in the engine's menu (Undo
+and Redo too on Windows). Open in a new window, download, save image,
+back, reload and inspect are removed. On Windows, a WebView2 runtime
+without menu events shows no menu.</p>
+<p><strong>Find in page</strong> (Site &gt; Find in Page, Ctrl+F) uses the engine's own
+search; nothing leaves the page.</p>
+<p><strong>Sign-in fill in web components.</strong> The automatic fill and Site &gt; Sign
+In also look inside open shadow roots (Chase's sign-in fields are web
+components), and their input events leave the shadow root (<code>composed</code>),
+so the component sees the value. Closed shadow roots cannot be reached.</p>
+<h2 id="spell-checking-12112026">Spell checking (12/11/2026)</h2>
+<p>Off for every site unless its <code>spell_check</code> setting is on (the Claude
+Code default site turns it on). On Linux WebKitGTK checks words with
+enchant and the system's hunspell dictionaries, in the language of the
+user's locale (en_US if none): nothing typed leaves the computer. The
+right-click menu then shows up to 5 suggestions for a misspelled word,
+but never "Ignore Spelling" or "Learn Spelling", so no typed text is
+written to a personal word list. With the setting off, spelling is not
+checked at all, as before.</p>
+<p>On Windows WebView2 checks spelling with the Windows spell checker
+(also on the computer) and has no setting to turn it off; the setting
+does not change it, and the menu keeps only its editing items.</p>
 <h2 id="limits">Limits</h2>
 <ol>
 <li><strong>The engine is the security boundary.</strong> The browser removes

@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -62,6 +62,9 @@ the choice between the launcher and a site window.
 // The program icon is a generic globe, not the DataReel atom: the
 // window is a browser. icons/drapp.ico is the Windows .exe icon.
 #include "icons/browser_icon_png.h"
+#if defined(__WXGTK__)
+#include <glib.h>
+#endif
 
 IMPLEMENT_APP(WinApp)
 
@@ -188,6 +191,17 @@ bool WinApp::SetupPaths(wxString &err)
   return true;
 }
 
+WinApp::WinApp()
+{
+#if defined(__WXGTK__)
+  // The desktop matches windows to drdesk-sbrowser.desktop by this name
+  // (the Wayland app_id and the X11 WM_CLASS). Without it GTK uses the
+  // executable's name, sbrowser-app, and the taskbar shows no icon
+  // (12/06/2026). Set before GTK starts, which keeps a name already set.
+  g_set_prgname("drdesk-sbrowser");
+#endif
+}
+
 bool WinApp::OnInit()
 {
 #if !defined(__WINDOWS__)
@@ -224,6 +238,21 @@ bool WinApp::OnInit()
     return false;
   }
   if(g_settings.audit_log) sbpolicy::AuditOpen(ToStd(g_paths.logFile));
+
+  // 12/04/2026: the sites that come with the browser (default-sites in
+  // the program folder, such as Claude Code) are added to the user's
+  // own sites once. Not with an administrator's site folder or locked
+  // sites: the administrator chooses those sites.
+  if(!IsSiteMode() && g_settings.sites_dir.empty() && !g_settings.lock_sites) {
+    std::vector<std::string> added, errors, updated;
+    sbpolicy::SeedDefaultSites(ToStd(g_paths.programDir + wxFILE_SEP_PATH + "default-sites"),
+			       ToStd(g_paths.sitesDir),
+			       ToStd(g_paths.userDir + wxFILE_SEP_PATH + "default-sites-added.txt"),
+			       added, errors, &updated);
+    for(const auto &id : added) sbpolicy::Audit(id, "default site added");
+    for(const auto &id : updated) sbpolicy::Audit(id, "default site updated to this release's");
+    for(const auto &e : errors) sbpolicy::Audit("", "default site not added: " + e);
+  }
 
   if(IsSiteMode()) {
     if(!sbpolicy::IsValidSiteId(ToStd(siteId))) return false;

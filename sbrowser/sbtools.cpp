@@ -813,7 +813,9 @@ static bool run_vault(std::vector<wxString> args, const std::string &master,
     return false;
   }
   std::vector<wxString> a = { "--password-fd=0", "--non-interactive", "--quiet" };
-  wxString record_file;
+#if defined(__WINDOWS__)
+  wxString record_file; // Windows: the record goes through a file
+#endif
   if(record) {
 #if defined(__WINDOWS__)
     wxString dir = NewRamProfileDir("vault", err);

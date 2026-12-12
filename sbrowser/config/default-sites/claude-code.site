@@ -1,0 +1,81 @@
+# DataReel Secure Browser site profile: Claude Code (default site)
+#
+# Claude Code on the web (claude.ai/code), its Remote Control sessions,
+# and Claude chats, in a site window instead of a general browser.
+# The launcher adds this site once, when it first starts; remove or
+# change it like any other site. See docs/claude-code.md.
+#
+# Hosts the window may show:
+#   claude.ai            Claude, Claude Code, sign-in by email code
+#   claude.com,          Claude Code documentation and help pages
+#   *.claude.com         (code.claude.com, support.claude.com)
+#   accounts.google.com  Continue with Google
+#   github.com           Connecting GitHub, installing the Claude GitHub
+#                        App, and the pull requests Claude opens
+# Frames only:
+#   *.hcaptcha.com             the browser check on claude.ai's sign-in
+#                              page (newassets.hcaptcha.com)
+#   challenges.cloudflare.com  the bot check claude.ai may show
+#   accounts.youtube.com       Google's sign-in sets its cookies there in
+#                              a frame
+#   *.claudeusercontent.com    artifacts Claude makes (pages, documents,
+#                              charts) show in a frame from this host
+#   *.claudemcpcontent.com     connector views (MCP Apps) in a chat
+# Scripts, API calls, websockets and CDN files are not navigations, so
+# they need no entry (docs/security.md, Limits).
+name = Claude Code
+start_url = https://claude.ai/code
+icon =
+site_icon = 1
+allowed_hosts = claude.ai, claude.com, *.claude.com, accounts.google.com, github.com
+frame_hosts = *.hcaptcha.com, challenges.cloudflare.com, accounts.youtube.com, *.claudeusercontent.com, *.claudemcpcontent.com
+cert_pins =
+# Cloud and Remote Control sessions keep running when the window
+# closes: closing after an idle hour loses no work
+idle_minutes = 60
+keep_open = 0
+reload_minutes = 0
+folder =
+# Stay signed in to Claude and GitHub. Kept data is encrypted with
+# fcrypt while the site is closed (encrypt_site_data, the default).
+storage = keep-all
+tls_precheck = 1
+allow_javascript = 1
+# GitHub sign-in and pull request links open in this window
+allow_popups = 1
+# Files Claude makes; a save dialog asks every time
+allow_downloads = 1
+# Copy buttons and Ctrl+V paste (images too) work without it; it only
+# lets page scripts read the clipboard
+allow_js_clipboard = 0
+# Spelling checked on this computer with the system's dictionaries
+# (hunspell on Linux); suggestions in the right-click menu
+spell_check = 1
+allow_webrtc = 0
+allow_media_devices = 0
+# A notice when a session finishes (asked once each session)
+allow_notifications = 1
+allow_geolocation = 0
+allow_fullscreen = 0
+block_screen_capture = 1
+# Keep code copied from Claude after the window closes
+clear_clipboard_on_close = 0
+user_agent =
+vault_login = 0
+auto_fill = 0
+link1 = Claude Code|https://claude.ai/code
+link2 = New chat|https://claude.ai/new
+link3 = Projects|https://claude.ai/projects
+link4 = Settings|https://claude.ai/settings
+link5 = GitHub pull requests|https://github.com/pulls
+# A security key or passkey for GitHub or Google sign-in
+allow_client_cert = 0
+allow_security_key = 1
+# The Recent menu: the last 20 Claude Code sessions and chats, to get
+# back to them after a restart. Kept with the site's encrypted data.
+recent_pages = 20
+recent_paths = /code/session_, /chat/
+epdb_database =
+epdb_record =
+login_user_selector =
+login_pass_selector =

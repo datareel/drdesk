@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -195,6 +195,17 @@ static void test_profiles(const std::string &work)
   CHECK(q.cert_pins.size() == 1 && q.idle_minutes == 7);
   CHECK(q.storage == StorageMode::KeepSiteData && q.vault_login && q.allow_popups);
   CHECK(!q.allow_downloads && q.block_screen_capture);
+  CHECK(!q.spell_check); // Off unless a site turns it on
+  {
+    SiteProfile sp = p;
+    sp.id = "spell-site";
+    sp.spell_check = true;
+    SiteProfile r;
+    std::string sdir = dir + "/spell";
+    fs::create_directories(sdir);
+    CHECK(SaveSite(sdir, sp, err) && LoadSite(SiteFileName(sdir, "spell-site"), r, err));
+    CHECK(r.spell_check);
+  }
   CHECK(q.epdb_record == "My Bank" && q.epdb_database == p.epdb_database);
   CHECK(q.allow_client_cert && q.allow_security_key && !q.auto_fill);
   CHECK(q.links.size() == 2 && q.links[0].name == "Statements" &&
@@ -539,10 +550,218 @@ static void test_webauthn()
   CHECK(!p.allow_security_key && p.auto_fill);
 }
 
+// 12/04/2026: the Recent menu's list
+static void test_recent(const std::string &work)
+{
+  std::string err;
+  SiteProfile p = NewSiteProfile("claude", "Claude", "https://claude.ai/code");
+  p.allowed_hosts.push_back("github.com");
+  CHECK(RecentPageUrl(p, "https://claude.ai/code/session_1").empty()); // Off
+  p.recent_pages = 3;
+  p.recent_paths = { "/code/session_", "/chat/" };
+  CHECK(ValidateProfile(p, err));
+  CHECK(RecentPageUrl(p, "https://claude.ai/code/session_1") == "https://claude.ai/code/session_1");
+  CHECK(RecentPageUrl(p, "https://CLAUDE.ai:443/chat/abc?x=token#f") == "https://claude.ai/chat/abc");
+  CHECK(RecentPageUrl(p, "https://claude.ai/code").empty());
+  CHECK(RecentPageUrl(p, "https://claude.ai/settings").empty());
+  CHECK(RecentPageUrl(p, "https://github.com/chat/x").size() > 0);
+  CHECK(RecentPageUrl(p, "https://evil.example/chat/x").empty());
+  CHECK(RecentPageUrl(p, "http://claude.ai/chat/x").empty());
+  CHECK(RecentPageUrl(p, "https://claude.ai?/chat/x").empty());
+  {
+    SiteProfile all = p;
+    all.recent_paths.clear();
+    CHECK(RecentPageUrl(all, "https://claude.ai") == "https://claude.ai/");
+    CHECK(RecentPageUrl(all, "https://claude.ai/new?q=1") == "https://claude.ai/new");
+  }
+  // Path rules
+  CHECK(ValidRecentPath("/code/session_"));
+  CHECK(!ValidRecentPath("code/"));
+  CHECK(!ValidRecentPath("/a b"));
+  CHECK(!ValidRecentPath("/a?b"));
+  CHECK(!ValidRecentPath("/" + std::string(128, 'a')));
+  SiteProfile b = p;
+  b.recent_paths = { "/a|b" }; CHECK(!ValidateProfile(b, err));
+  b = p; b.recent_pages = kMaxRecentPages + 1; CHECK(!ValidateProfile(b, err));
+  b = p; b.recent_paths.assign(kMaxRecentPaths + 1, "/x"); CHECK(!ValidateProfile(b, err));
+
+  // Newest first, once each, at most recent_pages
+  std::vector<RecentPage> list;
+  CHECK(AddRecentPage(p, list, "https://claude.ai/code/session_1", "One", 100));
+  CHECK(AddRecentPage(p, list, "https://claude.ai/code/session_2", "Two\tlines\n", 200));
+  CHECK(list.size() == 2 && list[0].title == "Two lines");
+  CHECK(!AddRecentPage(p, list, "https://claude.ai/code/session_2", "", 300));
+  CHECK(!AddRecentPage(p, list, "https://claude.ai/settings", "No", 300));
+  CHECK(AddRecentPage(p, list, "https://claude.ai/code/session_1?x=1", "", 400));
+  CHECK(list.size() == 2 && list[0].url == "https://claude.ai/code/session_1" &&
+	list[0].title == "One" && list[0].time == 400);
+  CHECK(AddRecentPage(p, list, "https://claude.ai/chat/3", std::string(200, 'x'), 500));
+  CHECK(list[0].title.size() == 120);
+  CHECK(AddRecentPage(p, list, "https://claude.ai/chat/4", "\xc3\xa9", 600));
+  CHECK(list.size() == 3 && list[2].url == "https://claude.ai/code/session_1");
+  {
+    // A long title is not cut inside a UTF-8 character
+    std::vector<RecentPage> l2;
+    std::string t = std::string(119, 'a') + "\xc3\xa9";
+    CHECK(AddRecentPage(p, l2, "https://claude.ai/chat/5", t, 1) && l2[0].title.size() == 119);
+  }
+
+  // Saved and read again; a changed file adds nothing from elsewhere
+  std::string dir = (fs::path(work) / "recent").string();
+  fs::create_directories(dir);
+  std::string file = RecentFileName(dir);
+  CHECK(SaveRecentPages(file, list, err));
+  auto back = LoadRecentPages(p, file);
+  CHECK(back.size() == 3 && back[0].url == list[0].url && back[0].title == list[0].title &&
+	back[0].time == 600);
+  {
+    std::ofstream o(file, std::ios::app);
+    o << "700\thttps://evil.example/chat/1\tEvil\n"
+      << "x\thttps://claude.ai/chat/9\tBad time\n"
+      << "800\thttps://claude.ai/chat/9?t=1\tQuery\n"
+      << "no tabs\n";
+  }
+  p.recent_pages = 20;
+  back = LoadRecentPages(p, file);
+  CHECK(back.size() == 3);
+  p.recent_pages = 2;
+  CHECK(LoadRecentPages(p, file).size() == 2);
+  p.recent_pages = 0;
+  CHECK(LoadRecentPages(p, file).empty());
+  CHECK(LoadRecentPages(p, file + ".missing").empty());
+}
+
+// 12/04/2026: default sites, and the Claude Code site that ships
+static std::string exe_dir;  // The test program's folder (main)
+
+static void test_default_sites(const std::string &tests_dir, const std::string &work)
+{
+  std::string err;
+  std::string defaults = (fs::path(work) / "default-sites").string();
+  std::string sites = (fs::path(work) / "user-sites").string();
+  std::string seeded = (fs::path(work) / "default-sites-added.txt").string();
+  fs::create_directories(defaults);
+  SiteProfile a = NewSiteProfile("alpha", "Alpha", "https://alpha.example/");
+  SiteProfile c = NewSiteProfile("charlie", "Charlie", "https://charlie.example/");
+  CHECK(SaveSite(defaults, a, err) && SaveSite(defaults, c, err));
+  {
+    std::ofstream o(SiteFileName(defaults, "broken"));
+    o << "name = Broken\nstart_url = http://x.com/\nallowed_hosts = x.com\n";
+  }
+  // The user's own "charlie" is kept
+  SiteProfile mine = NewSiteProfile("charlie", "My Charlie", "https://charlie.example/");
+  CHECK(SaveSite(sites, mine, err));
+  std::vector<std::string> added, errors;
+  CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors));
+  CHECK(added.size() == 1 && added[0] == "alpha" && errors.size() == 1);
+  SiteProfile q;
+  CHECK(LoadSite(SiteFileName(sites, "charlie"), q, err) && q.name == "My Charlie");
+  CHECK(LoadSite(SiteFileName(sites, "alpha"), q, err) && q.name == "Alpha");
+  // Removed by the user: not added again
+  CHECK(DeleteSite(sites, "alpha", err));
+  added.clear(); errors.clear();
+  CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors));
+  CHECK(added.empty() && !fs::exists(SiteFileName(sites, "alpha")));
+  // A new default site in a later release is added
+  SiteProfile d = NewSiteProfile("delta", "Delta", "https://delta.example/");
+  CHECK(SaveSite(defaults, d, err));
+  added.clear(); errors.clear();
+  CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors));
+  CHECK(added.size() == 1 && added[0] == "delta");
+  // 12/06/2026: a changed default replaces an unchanged copy only
+  {
+    std::vector<std::string> upd;
+    SiteProfile d2 = d;
+    d2.frame_hosts = { "frames.delta.example" };
+    CHECK(SaveSite(defaults, d2, err));
+    a.name = "Alpha 2";
+    CHECK(SaveSite(defaults, a, err)); // alpha was removed by the user
+    added.clear(); errors.clear();
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd));
+    CHECK(added.empty() && upd.size() == 1 && upd[0] == "delta");
+    CHECK(!fs::exists(SiteFileName(sites, "alpha")));
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.frame_hosts == d2.frame_hosts);
+    // Nothing new: nothing written
+    upd.clear();
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    // The user changes delta; a newer default leaves it alone
+    q.idle_minutes = 3;
+    CHECK(SaveSite(sites, q, err));
+    d2.frame_hosts = { "other.delta.example" };
+    CHECK(SaveSite(defaults, d2, err));
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.idle_minutes == 3 &&
+	  q.frame_hosts == std::vector<std::string>{ "frames.delta.example" });
+    // An entry from 1.5.0 (id only) is never updated
+    {
+      std::ofstream o(seeded, std::ios::trunc);
+      o << "alpha\ncharlie\ndelta\n";
+    }
+    SiteProfile e2 = NewSiteProfile("delta", "Delta", "https://delta.example/");
+    CHECK(SaveSite(sites, e2, err));
+    CHECK(SeedDefaultSites(defaults, sites, seeded, added, errors, &upd) && upd.empty());
+    CHECK(LoadSite(SiteFileName(sites, "delta"), q, err) && q.frame_hosts.empty());
+  }
+  // No default folder: nothing to do
+  added.clear(); errors.clear();
+  CHECK(SeedDefaultSites(defaults + "-none", sites, seeded, added, errors) && added.empty());
+
+  // The shipped Claude Code site
+  // The source tree's copy, else the one the build and the install put
+  // next to the programs (default-sites), so the test runs from either
+  std::string shipped = (fs::path(tests_dir) / ".." / "config" / "default-sites" /
+			 "claude-code.site").string();
+  if(!fs::exists(shipped) && !exe_dir.empty()) {
+    shipped = (fs::path(exe_dir) / "default-sites" / "claude-code.site").string();
+  }
+  SiteProfile cc;
+  CHECK(LoadSite(shipped, cc, err));
+  CHECK(cc.id == "claude-code" && cc.start_url == "https://claude.ai/code");
+  CHECK(cc.storage == StorageMode::KeepAll && cc.allow_popups && !cc.allow_js_clipboard);
+  CHECK(cc.spell_check);
+  CHECK(!cc.clear_clipboard_on_close && cc.block_screen_capture && cc.tls_precheck);
+  CHECK(!cc.allow_webrtc && !cc.allow_media_devices && !cc.allow_geolocation);
+  CHECK(cc.cert_pins.empty() && cc.links.size() == 5 && cc.recent_pages == 20);
+  CHECK(CheckNavigation(cc, "https://claude.ai/code/session_01abc", true).allowed);
+  CHECK(CheckNavigation(cc, "https://claude.ai/login?returnTo=%2Fcode", true).allowed);
+  CHECK(CheckNavigation(cc, "https://accounts.google.com/o/oauth2/v2/auth?x=1", true).allowed);
+  CHECK(CheckNavigation(cc, "https://github.com/login/oauth/authorize?client_id=x", true).allowed);
+  CHECK(CheckNavigation(cc, "https://github.com/apps/claude/installations/new", true).allowed);
+  CHECK(CheckNavigation(cc, "https://code.claude.com/docs/en/remote-control", true).allowed);
+  CHECK(CheckNavigation(cc, "https://challenges.cloudflare.com/cdn-cgi/x", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://challenges.cloudflare.com/cdn-cgi/x", true).allowed);
+  CHECK(CheckNavigation(cc, "https://newassets.hcaptcha.com/captcha/v1/x/static/hcaptcha.html", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://newassets.hcaptcha.com/x", true).allowed);
+  CHECK(CheckNavigation(cc, "https://accounts.youtube.com/accounts/CheckConnection", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://www.youtube.com/", false).allowed);
+  CHECK(CheckNavigation(cc, "https://www.claudeusercontent.com/", false).allowed);
+  CHECK(CheckNavigation(cc, "https://0a1b2c.claudeusercontent.com/x", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://www.claudeusercontent.com/", true).allowed);
+  CHECK(CheckNavigation(cc, "https://c3d80a.claudemcpcontent.com/", false).allowed);
+  CHECK(!CheckNavigation(cc, "https://c3d80a.claudemcpcontent.com/", true).allowed);
+  CHECK(!CheckNavigation(cc, "https://claude.ai.evil.example/", true).allowed);
+  CHECK(!CheckNavigation(cc, "https://gist.github.com/", true).allowed);
+  CHECK(!CheckNavigation(cc, "https://www.google.com/", true).allowed);
+  CHECK(!CheckNavigation(cc, "http://claude.ai/code", true).allowed);
+  CHECK(RecentPageUrl(cc, "https://claude.ai/code/session_01abc") ==
+	"https://claude.ai/code/session_01abc");
+  CHECK(RecentPageUrl(cc, "https://github.com/pulls").empty());
+}
+
 int main(int argc, char **argv)
 {
-  std::string work = argc > 1 ? argv[1] : ".";
-  work = (fs::path(work) / "sbpolicy-test-work").string();
+  std::string tests_dir = argc > 1 ? argv[1] : ".";
+  {
+    std::error_code ec;
+#if defined(_WIN32)
+    fs::path self = fs::absolute(argv[0], ec);
+#else
+    fs::path self = fs::read_symlink("/proc/self/exe", ec);
+    if(ec) self = fs::absolute(argv[0], ec);
+#endif
+    if(!ec) exe_dir = self.parent_path().string();
+  }
+  std::string work = (fs::path(tests_dir) / "sbpolicy-test-work").string();
   fs::remove_all(work);
   fs::create_directories(work);
 
@@ -558,6 +777,8 @@ int main(int argc, char **argv)
   test_settings(work);
   test_pack(work);
   test_webauthn();
+  test_recent(work);
+  test_default_sites(tests_dir, work);
 
   fs::remove_all(work);
   printf("sbpolicy %s: %d checks, %d failed\n", Version(), checks, failures);

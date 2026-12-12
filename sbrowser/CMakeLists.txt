@@ -174,6 +174,10 @@ if(UNIX AND NOT APPLE)
         target_include_directories(sbrowser-app PRIVATE ${SB_FIDO2_INCLUDE_DIRS})
         target_link_libraries(sbrowser-app PRIVATE ${SB_FIDO2_LIBRARIES})
         message(STATUS "sbrowser: libfido2 ${SB_FIDO2_VERSION}: security key sign-in on")
+        if(SB_FIDO2_VERSION VERSION_LESS 1.14)
+          # No fido_assert_authdata_raw_ptr(): fidokey.cpp unwraps the CBOR
+          target_compile_definitions(sbrowser-app PRIVATE SB_FIDO2_NO_ASSERT_RAW)
+        endif()
       endif()
     else()
       message(WARNING "sbrowser: libfido2 or libpsl development files not found: no "
@@ -275,6 +279,13 @@ foreach(f ${SB_SAMPLE_SITES})
   get_filename_component(n ${f} NAME)
   configure_file(${f} ${SB_BIN}/sample-sites/${n} COPYONLY)
 endforeach()
+# 12/04/2026: default sites, added to each user's sites once (Claude Code)
+file(GLOB SB_DEFAULT_SITES ${CMAKE_CURRENT_SOURCE_DIR}/config/default-sites/*.site)
+file(MAKE_DIRECTORY ${SB_BIN}/default-sites)
+foreach(f ${SB_DEFAULT_SITES})
+  get_filename_component(n ${f} NAME)
+  configure_file(${f} ${SB_BIN}/default-sites/${n} COPYONLY)
+endforeach()
 
 # ---------------------------------------------------------------------
 # Tests (no display needed)
@@ -292,12 +303,16 @@ endif()
 # ---------------------------------------------------------------------
 # Install: one folder, manifest written again for the installed files
 # ---------------------------------------------------------------------
+# Import and static libraries (datareel.lib, sbpolicy.lib) are not
+# needed to run and are not in the manifest: install them only with
+# --component devel (12/06/2026)
 install(TARGETS sbrowser sbrowser-app sbpolicy datareel
   RUNTIME DESTINATION ${SB_INSTALL_DIR}
   LIBRARY DESTINATION ${SB_INSTALL_DIR}
-  ARCHIVE DESTINATION ${SB_INSTALL_DIR}/lib)
+  ARCHIVE DESTINATION ${SB_INSTALL_DIR}/lib COMPONENT devel EXCLUDE_FROM_ALL)
 install(FILES config/baseline.cfg config/policy.cfg.sample DESTINATION ${SB_INSTALL_DIR})
 install(FILES ${SB_SAMPLE_SITES} DESTINATION ${SB_INSTALL_DIR}/sample-sites)
+install(FILES ${SB_DEFAULT_SITES} DESTINATION ${SB_INSTALL_DIR}/default-sites)
 install(FILES ${SB_HELP_FILES} DESTINATION ${SB_INSTALL_DIR}/help)
 install(CODE "
   set(_dir \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${SB_INSTALL_DIR}\")

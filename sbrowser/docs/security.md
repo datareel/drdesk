@@ -136,6 +136,27 @@ is typing, and is logged.
   relying party refused, and no WebAuthn with the setting off. 1.3.2
   signed in to Google with a real YubiKey on RHEL 10 (12/03/2026).
 
+## Default sites and recent pages (12/04/2026)
+
+`default-sites/` in the program folder (owned by root, like the rest of
+it) holds sites the launcher copies into the user's sites once: each
+file is loaded and validated like an imported site, a user's site with
+the same ID is never replaced, and the IDs added are kept in the user
+folder so a removed default is not added again. With each ID goes the
+SHA-256 of the file as written; a default changed by a later release
+replaces the user's copy only while that copy still has this SHA-256,
+so a site the user edited is never overwritten. Nothing is added when
+the administrator sets `sites_dir` or `lock_sites`. The one default,
+Claude Code, and its tradeoffs against a bank site are in
+[claude-code.md](claude-code.md).
+
+A site with `recent_pages` keeps its last pages in
+`sbrowser-recent.txt` in its own data folder, so the list is encrypted
+and wiped with the site's data. Only `https://host/path` and the page
+title are kept (no query or fragment), and every address read back is
+checked against the site's hosts and `recent_paths` before it is shown
+or opened.
+
 ## The password database
 
 - One EPDB database for all sites (`sbrowser.ehd` in
@@ -212,6 +233,55 @@ Only component names and versions are sent. The CVSS v3 base score is
 computed from the vector string when a score is not given. The check
 runs in a thread at start-up and from Security > Check Now; the results
 are in Security > Security Status.
+
+## Pop-up windows, the right-click menu and Find (12/05/2026)
+
+**Pop-ups (Linux).** wxWidgets 3.2 answers the engine's request for a
+new window with the site's own web view, and turns the pop-up into a
+navigation. WebKitGTK 2.54 (RHEL 10) checks that the answer is a new
+view related to the site's and aborts the program otherwise, so the
+first `window.open` closed the site. The browser now answers the
+request itself:
+
+- `allow_popups = 0`: no window, and "Blocked" in the site window.
+- `allow_popups = 1`: a small window with a web view related to the
+  site's (same process, session and settings; `window.opener` works,
+  which sign-in pop-ups such as Google's need), if its first address is
+  on the site's allowed hosts. The same navigation and response checks,
+  permission rules and right-click menu apply in it; it never answers
+  password or certificate requests; at most four are open; it closes
+  with the site window. The audit log records each one.
+
+On Windows, pop-ups still load in the site's own window.
+
+**Right-click menu.** Only Cut, Copy, Paste, Paste as Plain Text,
+Delete, Select All and Copy Link are left in the engine's menu (Undo
+and Redo too on Windows). Open in a new window, download, save image,
+back, reload and inspect are removed. On Windows, a WebView2 runtime
+without menu events shows no menu.
+
+**Find in page** (Site > Find in Page, Ctrl+F) uses the engine's own
+search; nothing leaves the page.
+
+**Sign-in fill in web components.** The automatic fill and Site > Sign
+In also look inside open shadow roots (Chase's sign-in fields are web
+components), and their input events leave the shadow root (`composed`),
+so the component sees the value. Closed shadow roots cannot be reached.
+
+## Spell checking (12/11/2026)
+
+Off for every site unless its `spell_check` setting is on (the Claude
+Code default site turns it on). On Linux WebKitGTK checks words with
+enchant and the system's hunspell dictionaries, in the language of the
+user's locale (en_US if none): nothing typed leaves the computer. The
+right-click menu then shows up to 5 suggestions for a misspelled word,
+but never "Ignore Spelling" or "Learn Spelling", so no typed text is
+written to a personal word list. With the setting off, spelling is not
+checked at all, as before.
+
+On Windows WebView2 checks spelling with the Windows spell checker
+(also on the computer) and has no setting to turn it off; the setting
+does not change it, and the menu keeps only its editing items.
 
 ## Limits
 

@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/05/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -36,6 +36,8 @@ Web engine settings that wxWebView does not cover. See engine.h.
 
 #include <wx/choicdlg.h>
 #include <wx/filename.h>
+#include <algorithm>
+#include <vector>
 
 #if defined(__WXGTK__) && defined(SB_HAVE_WEBKITGTK)
 #include <webkit2/webkit2.h>
@@ -130,7 +132,9 @@ wxWebView *CreateWebView(wxWindow *parent, wxWindowID id, const sbpolicy::SitePr
 		       wxDefaultSize, backend_id());
 #endif
   if(!web) return nullptr;
-  web->EnableContextMenu(false);
+  // 12/05/2026: the right-click menu is on, but Harden() leaves only
+  // the editing items in it (copy, cut, paste, select all, copy link)
+  web->EnableContextMenu(true);
   web->EnableAccessToDevTools(false);
   web->EnableHistory(true);
   std::string ua = sbpolicy::EffectiveUserAgent(p, g_settings);
@@ -379,6 +383,17 @@ static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest
     return TRUE;
   }
   if(scheme == WEBKIT_AUTHENTICATION_SCHEME_CLIENT_CERTIFICATE_REQUESTED) {
+#if !GLIB_CHECK_VERSION(2, 68, 0)
+    // 12/04/2026: GLib before 2.68 (RHEL 8) cannot make a certificate
+    // from a smart card, so certificate sign-in is not available there
+    webkit_authentication_request_cancel(req);
+    sbpolicy::Audit(p.id, "certificate request refused (GLib too old for smart cards): " + host);
+    frame->CallAfter([frame]() {
+      frame->Notice("Smart card and YubiKey certificate sign-in needs GLib 2.68 or later "
+		    "(RHEL 9 and later); this system's GLib is older.");
+    });
+    return TRUE;
+#else
     if(!g_card.cert_uri.empty()) {
       GError *error = nullptr;
       GTlsCertificate *cert = g_tls_certificate_new_from_pkcs11_uris(g_card.cert_uri.c_str(),
@@ -404,6 +419,7 @@ static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest
       });
     }
     return TRUE;
+#endif
   }
   // The PIN
   GTlsPasswordFlags flags = webkit_authentication_request_get_certificate_pin_flags(req);
@@ -992,18 +1008,43 @@ function visible(e) {
   const s = getComputedStyle(e);
   return s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity || '1') > 0.1;
 }
-function find(sel, root) {
+// 12/05/2026: fields inside web components (open shadow roots, such as
+// Chase's sign-in) are found too, after the page's own document
+function shadows(start) {
+  const out = [];
+  const todo = [start];
+  let seen = 0;
+  while(todo.length && out.length < 200) {
+    const w = document.createTreeWalker(todo.shift(), NodeFilter.SHOW_ELEMENT);
+    for(let n = w.nextNode(); n && seen < 50000; n = w.nextNode(), seen++) {
+      if(n.shadowRoot) { out.push(n.shadowRoot); todo.push(n.shadowRoot); }
+    }
+  }
+  return out;
+}
+function find_in(sel, root) {
   let list;
-  try { list = (root || document).querySelectorAll(sel); } catch(x) { return null; }
+  try { list = root.querySelectorAll(sel); } catch(x) { return null; }
   for(const e of list) if(!done.has(e) && visible(e)) return e;
+  return null;
+}
+function find(sel, root) {
+  const r = root || document;
+  const e = find_in(sel, r);
+  if(e) return e;
+  for(const sr of shadows(r)) {
+    const f = find_in(sel, sr);
+    if(f) return f;
+  }
   return null;
 }
 function put(e, v) {
   const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   e.focus();
   d.set.call(e, v);
-  e.dispatchEvent(new Event('input', { bubbles: true }));
-  e.dispatchEvent(new Event('change', { bubbles: true }));
+  // composed: the events leave a shadow root, so the component sees them
+  e.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  e.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   done.add(e);
 }
 function check() {
@@ -1030,6 +1071,9 @@ new MutationObserver(later).observe(document.documentElement,
   { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'type'] });
 document.addEventListener('focusin', later, true);
 later();
+// Web components draw their fields after the page loads, without a
+// change the observer above sees
+for(const ms of [1500, 4000, 8000]) setTimeout(later, ms);
 })();
 )SBJS";
 
@@ -1240,6 +1284,53 @@ static void on_favicon(WebKitWebView *view, GParamSpec *, gpointer data)
   static_cast<SiteFrame *>(data)->Favicon(img);
 }
 
+static gboolean on_context_menu(WebKitWebView *, WebKitContextMenu *menu, GdkEvent *,
+				WebKitHitTestResult *, gpointer)
+// 12/05/2026: only the editing items stay in the right-click menu; the
+// engine's others (open in a new window, download, save image, back,
+// reload, inspect) are removed. An empty menu is not shown.
+{
+  std::vector<WebKitContextMenuItem *> keep;
+  GList *items = webkit_context_menu_get_items(menu);
+  // 12/11/2026: with spell_check, up to 5 spelling suggestions come
+  // first. "Ignore Spelling" and "Learn Spelling" are never kept, so
+  // nothing typed is written to a word list.
+  int guesses = 0;
+  for(GList *l = items; l; l = l->next) {
+    WebKitContextMenuItem *item = WEBKIT_CONTEXT_MENU_ITEM(l->data);
+    if(webkit_context_menu_item_get_stock_action(item) ==
+       WEBKIT_CONTEXT_MENU_ACTION_SPELLING_GUESS && guesses < 5) {
+      keep.push_back(WEBKIT_CONTEXT_MENU_ITEM(g_object_ref(item)));
+      guesses++;
+    }
+  }
+  if(guesses > 0) keep.push_back(webkit_context_menu_item_new_separator());
+  for(GList *l = items; l; l = l->next) {
+    WebKitContextMenuItem *item = WEBKIT_CONTEXT_MENU_ITEM(l->data);
+    switch(webkit_context_menu_item_get_stock_action(item)) {
+      case WEBKIT_CONTEXT_MENU_ACTION_COPY:
+      case WEBKIT_CONTEXT_MENU_ACTION_CUT:
+      case WEBKIT_CONTEXT_MENU_ACTION_PASTE:
+#if WEBKIT_CHECK_VERSION(2, 30, 0)
+      case WEBKIT_CONTEXT_MENU_ACTION_PASTE_AS_PLAIN_TEXT:
+#endif
+      case WEBKIT_CONTEXT_MENU_ACTION_DELETE:
+      case WEBKIT_CONTEXT_MENU_ACTION_SELECT_ALL:
+      case WEBKIT_CONTEXT_MENU_ACTION_COPY_LINK_TO_CLIPBOARD:
+	keep.push_back(WEBKIT_CONTEXT_MENU_ITEM(g_object_ref(item)));
+	break;
+      default:
+	break;
+    }
+  }
+  webkit_context_menu_remove_all(menu);
+  for(WebKitContextMenuItem *item : keep) {
+    webkit_context_menu_append(menu, item);
+    g_object_unref(item);
+  }
+  return keep.empty() ? TRUE : FALSE; // TRUE: no menu
+}
+
 static gboolean on_input(GtkWidget *, GdkEvent *, gpointer)
 // Input inside the web view does not reach wxWidgets' event filter;
 // the idle sign-out needs it
@@ -1248,10 +1339,118 @@ static gboolean on_input(GtkWidget *, GdkEvent *, gpointer)
   return FALSE;
 }
 
+// ------------------------------------------------------------------
+// Pop-up windows (12/05/2026)
+// ------------------------------------------------------------------
+// wxWidgets 3.2 answers the engine's "create" signal with the same web
+// view, to turn a pop-up into a navigation of the window. WebKitGTK
+// 2.54 and later expect a new view related to it, and abort the
+// program on such an answer (RHEL 10, the first window.open). The
+// browser answers instead: with pop-ups off, no window; with pop-ups
+// on, a small window of its own whose web view is related to the
+// site's (same process and session, window.opener kept: sign-in
+// pop-ups such as Google's need it) and that is checked by the same
+// navigation, permission and menu rules as the site window.
+static std::vector<GtkWidget *> g_popups;
+const size_t kMaxPopups = 4;
+
+static void popup_title(WebKitWebView *view, GParamSpec *, gpointer win)
+{
+  const char *t = webkit_web_view_get_title(view);
+  const char *uri = webkit_web_view_get_uri(view);
+  sbpolicy::SiteProfile none;
+  std::string host = uri ? sbpolicy::CheckNavigation(none, uri, true).host : std::string();
+  std::string title = t && *t ? std::string(t).substr(0, 100) : std::string("Pop-up");
+  if(!host.empty()) title += " - " + host;
+  gtk_window_set_title(GTK_WINDOW(win), title.c_str());
+}
+
+static void popup_ready(WebKitWebView *, gpointer win)
+{
+  gtk_widget_show_all(GTK_WIDGET(win));
+  gtk_window_present(GTK_WINDOW(win));
+}
+
+static void popup_close(WebKitWebView *, gpointer win)
+{
+  gtk_widget_destroy(GTK_WIDGET(win));
+}
+
+static void popup_destroyed(GtkWidget *win, gpointer)
+{
+  g_popups.erase(std::remove(g_popups.begin(), g_popups.end(), win), g_popups.end());
+}
+
+static gboolean popup_authenticate(WebKitWebView *, WebKitAuthenticationRequest *req, gpointer)
+// Sign-in pop-ups never get passwords or certificates from the browser
+{
+  webkit_authentication_request_cancel(req);
+  return TRUE;
+}
+
+static GtkWidget *on_create(WebKitWebView *view, WebKitNavigationAction *action, gpointer data)
+{
+  SiteFrame *frame = static_cast<SiteFrame *>(data);
+  const sbpolicy::SiteProfile &p = frame->Profile();
+  WebKitURIRequest *req = action ? webkit_navigation_action_get_request(action) : nullptr;
+  const char *uri = req ? webkit_uri_request_get_uri(req) : nullptr;
+  std::string url = uri && *uri ? uri : "about:blank";
+  sbpolicy::Verdict v = sbpolicy::CheckNavigation(p, url, true);
+  wxString host = FromStd(v.host);
+  if(!p.allow_popups || !v.allowed || g_popups.size() >= kMaxPopups) {
+    wxString reason = !p.allow_popups ? wxString("pop-up windows are turned off for this site") :
+      !v.allowed ? FromStd(v.reason) : wxString("too many pop-up windows are open");
+    frame->CallAfter([frame, reason, host]() { frame->Blocked(reason, host); });
+    return nullptr;
+  }
+  WebKitWebView *pv = WEBKIT_WEB_VIEW(webkit_web_view_new_with_related_view(view));
+  webkit_web_view_set_settings(pv, webkit_web_view_get_settings(view));
+  g_signal_connect(pv, "decide-policy", G_CALLBACK(on_decide_policy), frame);
+  g_signal_connect(pv, "permission-request", G_CALLBACK(on_permission), frame);
+  g_signal_connect(pv, "context-menu", G_CALLBACK(on_context_menu), frame);
+  g_signal_connect(pv, "authenticate", G_CALLBACK(popup_authenticate), frame);
+  g_signal_connect(pv, "create", G_CALLBACK(on_create), frame);
+  gtk_widget_add_events(GTK_WIDGET(pv), GDK_KEY_PRESS_MASK | GDK_BUTTON_PRESS_MASK |
+			GDK_POINTER_MOTION_MASK | GDK_SCROLL_MASK);
+  for(const char *sig : { "key-press-event", "button-press-event", "motion-notify-event",
+			  "scroll-event" }) {
+    g_signal_connect(pv, sig, G_CALLBACK(on_input), frame);
+  }
+
+  GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+  gtk_window_set_default_size(GTK_WINDOW(win), 560, 720);
+  gtk_window_set_title(GTK_WINDOW(win), "Pop-up");
+  GtkWidget *top = frame->GetHandle();
+  if(top && GTK_IS_WINDOW(top)) {
+    gtk_window_set_transient_for(GTK_WINDOW(win), GTK_WINDOW(top));
+    gtk_window_set_destroy_with_parent(GTK_WINDOW(win), TRUE);
+  }
+  gtk_container_add(GTK_CONTAINER(win), GTK_WIDGET(pv));
+  g_signal_connect(pv, "notify::title", G_CALLBACK(popup_title), win);
+  g_signal_connect(pv, "notify::uri", G_CALLBACK(popup_title), win);
+  g_signal_connect(pv, "ready-to-show", G_CALLBACK(popup_ready), win);
+  g_signal_connect(pv, "close", G_CALLBACK(popup_close), win);
+  g_signal_connect(win, "destroy", G_CALLBACK(popup_destroyed), nullptr);
+  g_popups.push_back(win);
+  sbpolicy::Audit(p.id, "pop-up window opened" +
+		  (v.host.empty() ? std::string() : " for " + v.host));
+  return GTK_WIDGET(pv);
+}
+
 void Harden(wxWebView *web, SiteFrame *frame)
 {
   WebKitWebView *view = static_cast<WebKitWebView *>(web->GetNativeBackend());
   if(!view) return;
+  {
+    // wxWidgets' own "create" answer (see on_create) is taken off; the
+    // signal stops at the first handler that answers with a view
+    guint sig = g_signal_lookup("create", WEBKIT_TYPE_WEB_VIEW);
+    guint n = g_signal_handlers_disconnect_matched(view, GSignalMatchType(G_SIGNAL_MATCH_ID |
+									   G_SIGNAL_MATCH_DATA),
+						   sig, 0, nullptr, nullptr, web);
+    if(n == 0) sbpolicy::Audit(frame->Profile().id, "note: the toolkit's pop-up handler was not found");
+    g_signal_connect(view, "create", G_CALLBACK(on_create), frame);
+  }
   const sbpolicy::SiteProfile &p = frame->Profile();
   WebKitSettings *s = webkit_web_view_get_settings(view);
   GObject *o = G_OBJECT(s);
@@ -1286,6 +1485,7 @@ void Harden(wxWebView *web, SiteFrame *frame)
   g_signal_connect(view, "permission-request", G_CALLBACK(on_permission), frame);
   g_signal_connect(view, "authenticate", G_CALLBACK(on_authenticate), frame);
   g_signal_connect(view, "notify::favicon", G_CALLBACK(on_favicon), frame);
+  g_signal_connect(view, "context-menu", G_CALLBACK(on_context_menu), frame);
   fido_attach(view, frame);
   g_site_view = view;
   fill_attach(view, frame);
@@ -1317,9 +1517,21 @@ void Harden(wxWebView *web, SiteFrame *frame)
   if(!webkit_web_context_get_favicon_database_directory(ctx)) {
     webkit_web_context_set_favicon_database_directory(ctx, NULL);
   }
-  // Do not let the engine check spelling against the user's
-  // dictionaries or remember form text
-  webkit_web_context_set_spell_checking_enabled(ctx, FALSE);
+  // Spelling: off unless the site turns it on (spell_check). Checked on
+  // this computer with enchant and its hunspell dictionaries; no text
+  // leaves it, and the menu has no "Learn Spelling" (12/11/2026).
+  webkit_web_context_set_spell_checking_enabled(ctx, p.spell_check ? TRUE : FALSE);
+  if(p.spell_check) {
+    std::string lang = "en_US";
+    for(const gchar * const *n = g_get_language_names(); n && *n; n++) {
+      std::string l = *n; // "en_US.UTF-8", "en_US", "en", "C"
+      size_t cut = l.find_first_of(".@");
+      if(cut != std::string::npos) l.resize(cut);
+      if(l.size() >= 2 && l != "C" && l != "POSIX") { lang = l; break; }
+    }
+    const gchar *langs[] = { lang.c_str(), nullptr };
+    webkit_web_context_set_spell_checking_languages(ctx, langs);
+  }
 }
 
 void Detach(wxWebView *web, SiteFrame *frame)
@@ -1327,6 +1539,9 @@ void Detach(wxWebView *web, SiteFrame *frame)
   WebKitWebView *view = web ? static_cast<WebKitWebView *>(web->GetNativeBackend()) : nullptr;
   if(!view) return;
   fido_detach(view, frame);
+  std::vector<GtkWidget *> popups = g_popups;
+  for(GtkWidget *w : popups) gtk_widget_destroy(w);
+  g_popups.clear();
   g_signal_handlers_disconnect_by_data(webkit_web_view_get_user_content_manager(view), frame);
   g_site_view = nullptr;
   g_signal_handlers_disconnect_by_data(view, frame);
@@ -1410,6 +1625,7 @@ void Harden(wxWebView *web, SiteFrame *frame)
   ComPtr<ICoreWebView2Settings> s;
   if(SUCCEEDED(wv->get_Settings(&s))) {
     s->put_AreDevToolsEnabled(FALSE);
+    // 12/05/2026: on when the engine lets the menu be filtered (below)
     s->put_AreDefaultContextMenusEnabled(FALSE);
     s->put_IsStatusBarEnabled(FALSE);
     s->put_IsScriptEnabled(p.allow_javascript ? TRUE : FALSE);
@@ -1430,6 +1646,41 @@ void Harden(wxWebView *web, SiteFrame *frame)
 
   // Frames inside the page
   EventRegistrationToken tok;
+
+  // 12/05/2026: the right-click menu with only its editing items (copy,
+  // cut, paste, select all, undo, redo, copy link); WebView2 runtimes
+  // without menu events keep no menu at all
+  ComPtr<ICoreWebView2_11> wv11;
+  if(SUCCEEDED(wv->QueryInterface(IID_PPV_ARGS(&wv11))) &&
+     SUCCEEDED(wv11->add_ContextMenuRequested(
+       Callback<ICoreWebView2ContextMenuRequestedEventHandler>(
+	 [](ICoreWebView2 *, ICoreWebView2ContextMenuRequestedEventArgs *args) -> HRESULT {
+	   static const wchar_t *keep[] = { L"copy", L"cut", L"paste", L"pasteAndMatchStyle",
+					    L"selectAll", L"undo", L"redo", L"copyLinkLocation",
+					    nullptr };
+	   ComPtr<ICoreWebView2ContextMenuItemCollection> items;
+	   if(FAILED(args->get_MenuItems(&items)) || !items) return S_OK;
+	   UINT32 n = 0;
+	   items->get_Count(&n);
+	   UINT32 kept = 0;
+	   for(UINT32 i = n; i-- > 0;) {
+	     ComPtr<ICoreWebView2ContextMenuItem> item;
+	     LPWSTR name = nullptr;
+	     bool ok = false;
+	     if(SUCCEEDED(items->GetValueAtIndex(i, &item)) && item &&
+		SUCCEEDED(item->get_Name(&name)) && name) {
+	       for(int k = 0; keep[k]; k++) if(wcscmp(name, keep[k]) == 0) ok = true;
+	     }
+	     if(name) CoTaskMemFree(name);
+	     if(ok) kept++;
+	     else items->RemoveValueAtIndex(i);
+	   }
+	   if(kept == 0) args->put_Handled(TRUE); // No menu
+	   return S_OK;
+	 }).Get(), &tok))) {
+    ComPtr<ICoreWebView2Settings> cs;
+    if(SUCCEEDED(wv->get_Settings(&cs))) cs->put_AreDefaultContextMenusEnabled(TRUE);
+  }
   wv->add_FrameNavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(
     [frame](ICoreWebView2 *, ICoreWebView2NavigationStartingEventArgs *args) -> HRESULT {
       LPWSTR uri = nullptr;

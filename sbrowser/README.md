@@ -29,7 +29,7 @@ building, installing and administering the browser.
 | Process per site | Each site runs as `sbrowser-app --site <id>` with its own engine profile folder. Sites never share cookies, storage or cache. |
 | Navigation | HTTPS only, port 443, no user names in URLs, and only the site's allowed hosts (`bank.com`, `*.bank.com`). Frame-only hosts for sign-in and fraud check services. Checked on every main frame navigation, redirect, frame and pop-up. |
 | TLS | Before the site opens, DataReel's TLS client checks the certificate chain and host name and reads the SHA-256 fingerprint. Optional certificate pins are checked there and again on the engine's own connection (Linux). Certificate errors are never clickable. |
-| Engine settings | Developer tools, context menu, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them. |
+| Engine settings | Developer tools, plug-ins, password saving, form autofill, hyperlink auditing and DRM always off. JavaScript, pop-ups, downloads, clipboard access, WebRTC, camera and microphone, notifications, location and full screen are per-site switches, off unless the site needs them. The right-click menu has only Cut, Copy, Paste, Delete, Select All and Copy Link. |
 | Storage | Per site: keep nothing (default), keep site data but not cookies (chart layouts, as for Webull), or keep everything. |
 | fcrypt | Kept site data can be encrypted at rest with fcrypt. While the site is open it is unpacked to a RAM folder (`/dev/shm`), and packed, encrypted and wiped when it closes. |
 | EPDB | The user name and password from an Encrypted Password Database record are typed into the site's sign-in fields as they appear (Linux; Site > Sign In on Windows), only on the site's own hosts. The fcrypt profile password can come from EPDB too. |
@@ -128,9 +128,11 @@ change the program, the manifest or the policy. Users start
 | --- | --- | --- |
 | `sbrowser.manifest` | program folder | SHA-256 of the program files (written by the build and install) |
 | `baseline.cfg` | program folder | Minimum versions for the offline CVE check |
+| `default-sites/` | program folder | Sites added to each user's sites once, when the launcher first starts (Claude Code); not with `sites_dir` or `lock_sites` |
 | `policy.cfg` | program folder | Administrator settings; override the user's (`policy.cfg.sample` lists them) |
 | `settings.cfg` | `~/.sbrowser` or `%APPDATA%\sbrowser` | The user's settings (Security > Settings) |
 | `sites/<id>.site` | same | One file per site (or the administrator's `sites_dir`) |
+| `default-sites-added.txt` | same | IDs of the default sites already added, so a removed one is not added again, with the SHA-256 of each as added: an unchanged copy follows a changed default in a later release |
 | `profiles/` | same | Kept site data, `<id>.profile.enc` (encrypted with fcrypt) |
 | `sbrowser.ehd`, `.ehx` | `~/.encrypted_password_database/docs` or `%USERPROFILE%\.encrypted_password_database\docs` | The password database (EPDB): one record per site. 1.4 copies one from the old place, `vault/` in the user folder, once and keeps the old files there as a backup |
 | `sbrowser.log` | same | Audit log |
@@ -156,9 +158,12 @@ bank template and a Webull profile.
 | `keep_open` | 0 | Keep the site open: no idle sign-out, whatever `idle_minutes` says |
 | `reload_minutes` | 0 | Load the page shown again every 1, 5, 10, 15, 30 or 60 minutes (0 off), for sites that sign out a session that has no activity |
 | `link1` ... `link30` | | Links: `Name|https://...` on the allowed hosts (Gmail, Drive and Calendar on one Google site). They open in the site's window with its session: from the Links menu and toolbar button there, or the launcher icon's right-click Links menu (an open site goes to the link; a closed one opens at it). A link whose host is no longer allowed is dropped |
+| `recent_pages` | 0 | The site window's Recent menu: remember this many pages (at most 20, 0 off), newest first, to open them again after the window closes or the computer restarts. Kept with the site's data (encrypted with it), as `https://host/path` without the query or fragment, so only a site that keeps data keeps the list between sessions |
+| `recent_paths` | | Only pages whose path starts with one of these, such as `/code/session_, /chat/`; empty for every page of the site |
 | `folder` | | Launcher folder, such as `Banking` or `Brokerage/Retirement`; empty for the top level |
 | `storage` | `ephemeral` | `ephemeral`, `keep-site-data` or `keep-all` |
 | `allow_javascript` | 1 | |
+| `spell_check` | 0 | Check spelling on this computer, with suggestions in the right-click menu (Linux; WebView2 on Windows checks spelling itself) |
 | `allow_popups`, `allow_downloads`, `allow_js_clipboard`, `allow_webrtc`, `allow_media_devices`, `allow_notifications`, `allow_geolocation`, `allow_fullscreen` | 0 | Feature switches |
 | `block_screen_capture` | 1 | Windows 10 2004 and later |
 | `clear_clipboard_on_close` | 1 | |
@@ -169,6 +174,16 @@ bank template and a Webull profile.
 | `allow_security_key` | 0 | Linux: security keys and passkeys on a USB key (FIDO2, U2F, a YubiKey) for the site's WebAuthn sign-in; off: the page sees no WebAuthn. Windows: WebView2's own WebAuthn, always on |
 | `epdb_database`, `epdb_record` | | Advanced: sign in from another EPDB database, the `.ehd` file and the record whose `username` and `password` fields are used (asks for that database's password) |
 | `login_user_selector`, `login_pass_selector` | | CSS selectors of the sign-in fields, empty to find them |
+
+## Claude Code
+
+The browser ships a **Claude Code** site (`config/default-sites/claude-code.site`)
+for Claude Code on the web, its Remote Control sessions and Claude
+chats, and the launcher adds it once. It stays signed in (`keep-all`,
+encrypted at rest), allows `claude.ai`, the Claude documentation,
+Google sign-in and `github.com`, and keeps a Recent menu of the last 20
+sessions and chats. [docs/claude-code.md](docs/claude-code.md) lists each setting and what it
+gives up against a bank site.
 
 ## Folders
 
@@ -365,7 +380,8 @@ cookies (the signed-in session) are deleted when the window closes, so
 you sign in each time. The data is on disk
 only as `profiles/webull.profile.enc`, encrypted with fcrypt, and is
 unpacked to RAM while Webull is open. The engine cache is not kept. Charts that open in a new window
-need `allow_popups = 1`; they open in the same window.
+need `allow_popups = 1`; on Linux they open in a small window of the
+site's own, on Windows in the same window.
 
 ### Chase and other sites with a browser check
 

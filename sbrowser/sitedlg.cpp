@@ -6,7 +6,7 @@
 // Compiler Used: MSVC, GCC
 // Produced By: DataReel Software Development Team
 // File Creation Date: 11/30/2026
-// Date Last Modified: 11/30/2026
+// Date Last Modified: 12/04/2026
 // Copyright (c) 2001-2026 DataReel Software Development
 // ----------------------------------------------------------- //
 // ------------- Program Description and Details ------------- //
@@ -122,13 +122,15 @@ private:
   wxTextCtrl *hosts, *frames, *pins;
   // Links
   wxTextCtrl *links;
+  wxSpinCtrl *recentPages;   // 12/04/2026
+  wxTextCtrl *recentPaths;
   wxCheckBox *precheck;
   // Privacy and storage
   wxChoice *storage;
   wxCheckBox *clearClip, *noCapture;
   wxTextCtrl *agent;
   // Features
-  wxCheckBox *js, *popups, *downloads, *clip, *webrtc, *media, *notif, *geo, *full;
+  wxCheckBox *js, *popups, *downloads, *clip, *spell, *webrtc, *media, *notif, *geo, *full;
   // Sign-in
   wxTextCtrl *user, *pass;
   wxFilePickerCtrl *epdb;
@@ -250,6 +252,24 @@ SiteDialog::SiteDialog(wxWindow *parent, sbpolicy::SiteProfile &p, bool is_new,
 	    "window's Links menu and on the launcher icon's right-click menu, and open in the "
 	    "site's one window with the session you signed in to. The site window's address "
 	    "menu adds the page shown.");
+    // 12/04/2026: the site window's Recent menu
+    wxFlexGridSizer *g = new wxFlexGridSizer(2, wxSize(4, 4));
+    g->AddGrowableCol(1);
+    g->Add(new wxStaticText(pg, wxID_ANY, "Recent pages to remember:"), 0,
+	   wxALIGN_CENTER_VERTICAL | wxALL, 4);
+    recentPages = new wxSpinCtrl(pg, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+				 wxSP_ARROW_KEYS, 0, sbpolicy::kMaxRecentPages, p.recent_pages);
+    g->Add(recentPages, 0, wxALL, 4);
+    wxString paths;
+    for(const auto &r : p.recent_paths) paths += (paths.IsEmpty() ? "" : " ") + FromStd(r);
+    recentPaths = AddText(pg, g, "Only pages whose path starts with:", paths);
+    recentPaths->SetToolTip("Paths separated by spaces, for example /code/session_ /chat/. "
+			    "Empty: every page of the site.");
+    s->Add(g, 0, wxEXPAND | wxALL, 6);
+    AddNote(pg, s, "0 turns the Recent menu off. The site window lists the pages opened last, "
+	    "newest first, by address (without its query) and title. The list is kept with the "
+	    "site's data, so only a site that keeps data has it after the window closes, and it "
+	    "is encrypted with that data.");
     pg->SetSizer(s);
     nb->AddPage(pg, "Links");
   }
@@ -291,6 +311,8 @@ SiteDialog::SiteDialog(wxWindow *parent, sbpolicy::SiteProfile &p, bool is_new,
     popups = AddCheck(pg, s, "Pop-up windows (opened in this window)", p.allow_popups);
     downloads = AddCheck(pg, s, "Downloads (statements, tax forms)", p.allow_downloads);
     clip = AddCheck(pg, s, "Page scripts may read the clipboard", p.allow_js_clipboard);
+    spell = AddCheck(pg, s, "Check spelling (on this computer, with its dictionaries)",
+		     p.spell_check);
     webrtc = AddCheck(pg, s, "WebRTC (video calls)", p.allow_webrtc);
     media = AddCheck(pg, s, "Camera and microphone", p.allow_media_devices);
     notif = AddCheck(pg, s, "Notifications", p.allow_notifications);
@@ -469,6 +491,7 @@ bool SiteDialog::Collect(sbpolicy::SiteProfile &o, std::string &err)
   o.allow_popups = popups->GetValue();
   o.allow_downloads = downloads->GetValue();
   o.allow_js_clipboard = clip->GetValue();
+  o.spell_check = spell->GetValue();
   o.allow_webrtc = webrtc->GetValue();
   o.allow_media_devices = media->GetValue();
   o.allow_notifications = notif->GetValue();
@@ -481,6 +504,18 @@ bool SiteDialog::Collect(sbpolicy::SiteProfile &o, std::string &err)
   o.login_user_selector = ToStd(userSel->GetValue().Trim().Trim(false));
   o.login_pass_selector = ToStd(passSel->GetValue().Trim().Trim(false));
   o.auto_fill = autoFill->GetValue();
+  o.recent_pages = recentPages->GetValue();
+  o.recent_paths.clear();
+  {
+    wxString text = recentPaths->GetValue();
+    text.Replace(",", " ");
+    wxArrayString parts = wxSplit(text, ' ', 0);
+    for(const auto &part : parts) {
+      wxString r = part;
+      r.Trim().Trim(false);
+      if(!r.IsEmpty()) o.recent_paths.push_back(ToStd(r));
+    }
+  }
   // A new site allows its start page's host unless the user said otherwise
   if(o.allowed_hosts.empty()) {
     sbpolicy::SiteProfile none;

@@ -6,6 +6,40 @@ server before it was merged.
 
 ## Unreleased
 
+- Secure Browser: spell checking per site (12/11/2026). `spell_check`
+  (Site Settings > Features, off by default, on in the Claude Code
+  site) checks spelling on the computer with the system's hunspell
+  dictionaries on Linux and shows up to 5 suggestions in the right-click
+  menu, never "Learn Spelling". WebView2 on Windows checks spelling
+  itself and has no switch. sbpolicy 1.5.2.
+
+- Secure Browser fixes from RHEL 10 testing (12/05/2026): a site no
+  longer closes when a page opens a pop-up (WebKitGTK 2.54 aborted on
+  wxWidgets 3.2's answer); with `allow_popups` the pop-up gets a small
+  window of its own on Linux, related to the site's view so sign-in
+  pop-ups (Continue with Google) work. The right-click menu is back with
+  only its editing items, Site > Find in Page (Ctrl+F, F3) finds text,
+  sign-in fill reaches fields inside web components (Chase), and the
+  Claude Code site allows claude.ai's hCaptcha browser check frames
+  and Google's accounts.youtube.com frame, and the frames artifacts and
+  connector views load from (`*.claudeusercontent.com`,
+  `*.claudemcpcontent.com`). A default site the user has
+  not changed now follows a changed default in a later release
+  (sbpolicy 1.5.1, 296 checks). On Linux the windows are named
+  drdesk-sbrowser, so the taskbar shows the browser's icon.
+
+- Secure Browser: Claude Code site (12/04/2026). The browser ships a
+  default site for Claude Code on the web, its Remote Control sessions
+  and Claude chats (`sbrowser/config/default-sites/claude-code.site`),
+  which the launcher adds to the user's sites once (not with an
+  administrator's `sites_dir` or `lock_sites`; a removed default is not
+  added again). Sites can keep a Recent menu of their last pages
+  (`recent_pages`, `recent_paths`, Site Settings > Links), kept with the
+  site's encrypted data, so a Claude Code session can be reopened after
+  a restart. sbpolicy 1.5.0: `SeedDefaultSites()` and the recent page
+  functions, with 71 new checks (273 in all). The hosts, settings and
+  security tradeoffs are in `sbrowser/docs/claude-code.md`.
+
 - Pre-release review (12/04/2026): GCC and Clang release builds use
   link time optimization and drop unused code (`DRDESK_OPTIMIZE`, on by
   default; MSVC builds unchanged): the programs and libraries are 12 to

@@ -66,6 +66,8 @@ MANIFEST
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+# The RPM spec is source (12/06/2026)
+!packaging/linux/rpm/*.spec
 
 # Installer logs
 pip-log.txt
@@ -258,3 +260,6 @@ __marimo__/
 # CMake build trees
 build/
 build-*/
+
+# Linux binaries packages (packaging/linux/make_linux_release.sh)
+release/
