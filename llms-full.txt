@@ -181,18 +181,18 @@ Public License version 3 or later (`LICENSE`), provided as is.
 
 1. Download the release from https://datareel.com/downloads/drdesk/ or
    the GitHub release (https://github.com/datareel/drdesk/releases): the
-   RHEL 10 RPM (`drdesk-2.0.0-4.el10.x86_64.rpm`), the Windows setup
+   RHEL 10 RPM (`drdesk-2.0.0-5.el10.x86_64.rpm`), the Windows setup
    (`drdesk-2.0.0-windows_setup.exe`) or the source
    (`drdesk-2.0.0.tar.gz`, `.zip`), each with its `.sha256sum` file.
 2. Check it before installing, and stop if it fails:
-   `sha256sum -c drdesk-2.0.0-4.el10.x86_64.rpm.sha256sum` (Linux) or
+   `sha256sum -c drdesk-2.0.0-5.el10.x86_64.rpm.sha256sum` (Linux) or
    `Get-FileHash drdesk-2.0.0-windows_setup.exe -Algorithm SHA256`
    compared with the `.sha256sum` file (Windows PowerShell).
 3. Linux: the Secure Browser needs `epdb_auth_tool`, `fcrypt` and
    `fdecrypt` from the Encrypted Password Database RPM, and WebKitGTK
    4.1 (from EPEL on RHEL 10). The person runs, as root:
    `dnf install epel-release` (RHEL 10) and
-   `dnf install ./drdesk-2.0.0-4.el10.x86_64.rpm ./encrypted-password-database-<version>.el10.x86_64.rpm`.
+   `dnf install ./drdesk-2.0.0-5.el10.x86_64.rpm ./encrypted-password-database-<version>.el10.x86_64.rpm`.
    The browser is installed in `/opt/drdesk/sbrowser`, owned by root,
    with a menu entry under Internet.
 4. Windows: run the setup as an administrator. It installs into
