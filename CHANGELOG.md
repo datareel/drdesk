@@ -4,8 +4,15 @@ The wxWidgets modernization of DataReel Desktop was done in phases in
 October 2026. Each phase was reviewed on a branch on the DataReel git
 server before it was merged.
 
-## Unreleased
+## 2.0.0 (2026-12-11)
 
+- Packages 2.0.0-5 (12/12/2026): the AI-assisted guide is added to the
+  release: `AGENTS.md` (with `CLAUDE.md` and `GEMINI.md`, which import
+  it), task guides in `docs/ai/`, and `llms.txt` and `llms-full.txt`
+  written by `docs/bin/make_ai_docs.py`. Use requires written approval
+  under the organization's AI usage policy, approved enterprise AI
+  models and a person approving every step. The programs are unchanged
+  from 2.0.0-4.
 - Secure Browser: spell checking per site (12/11/2026). `spell_check`
   (Site Settings > Features, off by default, on in the Claude Code
   site) checks spelling on the computer with the system's hunspell

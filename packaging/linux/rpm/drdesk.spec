@@ -20,7 +20,7 @@
 
 Name:           drdesk
 Version:        2.0.0
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        DataReel Desktop (DRDesk): the DataReel Secure Browser
 License:        LGPL-3.0-or-later
 URL:            https://datareel.com/info_drdesk.php
@@ -62,6 +62,10 @@ chmod -R go-w %{buildroot}/opt
 %{_datadir}/icons/hicolor/*/apps/drdesk*
 
 %changelog
+* Sat Dec 12 2026 DataReel Software Development <https://datareel.com> - 2.0.0-5
+- The AI-assisted guide (AGENTS.md and the task guides in docs/ai) is
+  installed in /opt/drdesk/docs; the programs are unchanged
+
 * Fri Dec 11 2026 DataReel Software Development <https://datareel.com> - 2.0.0-4
 - Spell checking per site (spell_check), on for the Claude Code site:
   checked on this computer with hunspell, suggestions in the right-click

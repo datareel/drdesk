@@ -78,6 +78,7 @@ cp "$SRC/icons/browser_icon.svg" "$STAGE/common/icons/sbrowser.svg"
 cp "$SRC/LICENSE" "$SRC/README.md" "$SRC/CHANGELOG.md" "$STAGE/docs/"
 cp "$SRC/sbrowser/README.md" "$STAGE/docs/sbrowser_README.md"
 cp "$SRC/sbrowser/docs/security.md" "$STAGE/docs/sbrowser_security.md"
+cp "$SRC/AGENTS.md" "$STAGE/docs/" && mkdir -p "$STAGE/docs/ai" && cp "$SRC/docs/ai/"*.md "$STAGE/docs/ai/"
 
 # ---- the DRDesk RPMs: /opt/drdesk/sbrowser, one per RHEL release ----
 for v in $VERSIONS; do

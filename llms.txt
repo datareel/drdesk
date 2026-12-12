@@ -1,0 +1,31 @@
+# DR Desktop 2
+
+> DR Desktop (DataReel Desktop, DRDesk) is a C++17 GUI application framework for Linux and Windows on wxWidgets and DataReel 7 (LGPL), with sample applications and the DataReel Secure Browser: a locked-down browser for banking, brokerage and specialized web apps that opens one site per window and process, only on that site's hosts.
+
+Applications derive from drdeskfw::App and drdeskfw::MainFrame and override their hooks. The Secure Browser needs DRDESK_SHARED_DATAREEL=ON; its policy library is tested by sbpolicy_test (0 failed). Never weaken the browser to make a site work: add only the exact host the audit log shows as blocked.
+
+AI-assisted use only: before any AI assistance, review your agency's or company's AI usage policies and get formal written approval from your management team; use only approved enterprise AI models; a person reviews and approves every step (see "Before you use AI assistance" in AGENTS.md). Naming an AI tool is a reference only, not an endorsement.
+
+## Guides
+
+- [AGENTS.md](AGENTS.md): AI-assisted use rules, setup, new builds, upgrades, forks, troubleshooting and support, and the rules for writing applications and changing the Secure Browser
+- [Building and packaging](docs/ai/building.md): Linux and Windows builds, build options, the RHEL RPMs and the Windows setup, the tests
+- [Writing applications](docs/ai/applications.md): A new application from templates/newapp, the drdeskfw hooks, threads and shutdown
+- [Secure Browser administration](docs/ai/secure-browser.md): Site profiles and hosts, the administrator policy, default sites, backups
+- [Troubleshooting and support](docs/ai/troubleshooting-and-support.md): Read-only checks, problems by area, when to stop and escalate, the support summary
+
+## Reference
+
+- [Readme](README.md): What DR Desktop is, the layout, the requirements
+- [Building](docs/building.md): Requirements, Linux and Windows builds, options, troubleshooting
+- [drdeskfw developer guide](docs/drdeskfw.md): The framework classes and hooks
+- [Sample applications](docs/applications.md): drskel, drsplit, echoserv, httpspy, mdigrid, the template
+- [DataReel Secure Browser](sbrowser/README.md): Settings, files, installation and administration
+- [Secure Browser security design](sbrowser/docs/security.md): Threat model, architecture and limits
+- [Claude Code site](sbrowser/docs/claude-code.md): The default Claude Code site and its tradeoffs
+- [Linux packages](packaging/linux/README.md) and [Windows setup](packaging/windows/README.md)
+- [Changelog](CHANGELOG.md): What changed in each release
+
+## Optional
+
+- [llms-full.txt](llms-full.txt): AGENTS.md and all guides in one file

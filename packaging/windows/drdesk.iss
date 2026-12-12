@@ -88,6 +88,8 @@ Source: "..\..\CHANGELOG.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\..\sbrowser\README.md"; DestDir: "{app}\docs"; DestName: "sbrowser_README.md"; Flags: ignoreversion
 Source: "..\..\sbrowser\docs\security.md"; DestDir: "{app}\docs"; DestName: "sbrowser_security.md"; Flags: ignoreversion
+Source: "..\..\AGENTS.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\..\docs\ai\*.md"; DestDir: "{app}\docs\ai"; Flags: ignoreversion
 Source: "{#EpdbSetup}"; DestDir: "{tmp}"; DestName: "epdb_setup.exe"; Flags: deleteafterinstall; Tasks: epdb
 Source: "{#Redist}"; DestDir: "{tmp}"; DestName: "vc_redist.x64.exe"; Flags: deleteafterinstall; Check: VCRuntimeNeeded
 
