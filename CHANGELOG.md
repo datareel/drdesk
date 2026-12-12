@@ -4,7 +4,12 @@ The wxWidgets modernization of DataReel Desktop was done in phases in
 October 2026. Each phase was reviewed on a branch on the DataReel git
 server before it was merged.
 
-## Unreleased
+## 2.1.0 (in development)
+
+- Version 2.1.0 started (12/11/2026) for bug fixes and feature
+  updates after 2.0.0.
+
+## 2.0.0 (2026-12-11)
 
 - Secure Browser: spell checking per site (12/11/2026). `spell_check`
   (Site Settings > Features, off by default, on in the Claude Code

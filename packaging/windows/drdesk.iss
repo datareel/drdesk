@@ -28,7 +28,7 @@
 ; settings in %APPDATA%\sbrowser, and an upgrade or the uninstaller
 ; leaves them in place.
 
-#define AppVersion "2.0.0"
+#define AppVersion "2.1.0"
 #define AppName "DataReel Desktop"
 #define SbName "DataReel Secure Browser"
 

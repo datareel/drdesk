@@ -14,7 +14,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(drdesk
-  VERSION 2.0.0
+  VERSION 2.1.0
   DESCRIPTION "DataReel Desktop (DRDesk) GUI application framework"
   LANGUAGES CXX)
 
