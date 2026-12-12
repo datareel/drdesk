@@ -17,6 +17,10 @@ server before it was merged.
 
 ## 2.0.0 (2026-12-11)
 
+- Packages 2.0.0-5 (12/12/2026): the AI-assisted guide is added to the
+  2.0.0 release (AGENTS.md, docs/ai, llms.txt, llms-full.txt). The RPM
+  installs AGENTS.md and docs/ai in /opt/drdesk/docs and the Windows
+  setup in its docs folder. The programs are unchanged from 2.0.0-4.
 - Secure Browser: spell checking per site (12/11/2026). `spell_check`
   (Site Settings > Features, off by default, on in the Claude Code
   site) checks spelling on the computer with the system's hunspell
