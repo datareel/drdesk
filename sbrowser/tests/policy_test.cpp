@@ -146,6 +146,46 @@ static void test_navigation()
   CHECK(CheckNavigation(p, "https://captcha.example/x", false).allowed);
   Verdict v = CheckNavigation(p, "https://evil.net/", true);
   CHECK(v.host == "evil.net" && !v.reason.empty());
+  // The log names the kind of address it could not read
+  CHECK(CheckNavigation(p, "blob:https://www.bank.com/1234", true).reason.find("blob:") !=
+	std::string::npos);
+
+  // blob: downloads: only from the site's own origin, with downloads on
+  const std::string blob = "blob:https://www.bank.com/5e1c6b2a-7f0d-4c1e-9a3b-2d4f6e8a0b1c";
+  p.allow_downloads = false;
+  CHECK(!CheckNavigationOrDownload(p, blob, true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, blob, false).allowed);
+  p.allow_downloads = true;
+  CHECK(CheckNavigationOrDownload(p, blob, true).allowed);
+  CHECK(CheckNavigationOrDownload(p, blob, false).allowed);
+  CHECK(CheckNavigationOrDownload(p, blob, true).host == "www.bank.com");
+  CHECK(CheckNavigationOrDownload(p, "blob:https://www.bank.com:443/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://evil.net/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://bank.com.evil.net/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:http://www.bank.com/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://www.bank.com:8443/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://www.bank.com@evil.net/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://evil.net\\.bank.com/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:null/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://www.bank.com/", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://www.bank.com/a/b", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://www.bank.com/1234?x", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "blob:blob:https://www.bank.com/1234", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "BLOB:https://evil.net/1234", true).allowed);
+  // A frame host may make a blob only inside a frame, as with pages
+  CHECK(!CheckNavigationOrDownload(p, "blob:https://captcha.example/1234", true).allowed);
+  CHECK(CheckNavigationOrDownload(p, "blob:https://captcha.example/1234", false).allowed);
+  // data: and the rest stay refused, and other addresses are unchanged
+  CHECK(!CheckNavigationOrDownload(p, "data:application/pdf;base64,JVBERi0=", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "javascript:alert(1)", true).allowed);
+  CHECK(CheckNavigationOrDownload(p, "https://www.bank.com/", true).allowed);
+  CHECK(!CheckNavigationOrDownload(p, "https://evil.net/", true).allowed);
+  p.allow_downloads = false;
+  CHECK(CheckNavigationOrDownload(p, "https://www.bank.com/", true).allowed);
+  // Page checks (auto-fill, security keys) never take a blob: address
+  p.allow_downloads = true;
+  CHECK(!CheckNavigation(p, blob, true).allowed);
+  p.allow_downloads = false;
 }
 
 static void test_profiles(const std::string &work)

@@ -67,7 +67,7 @@ known critical vulnerabilities.</p>
 </tr>
 <tr>
 <td>Downgrade to HTTP, odd ports, credentials in URLs, URL parser tricks</td>
-<td><code>sbpolicy::CheckNavigation</code>: https and port 443 only, no user info, no backslashes, control or non-ASCII bytes, a strict host syntax. Tested in <code>tests/policy_test.cpp</code>.</td>
+<td><code>sbpolicy::CheckNavigation</code>: https and port 443 only, no user info, no backslashes, control or non-ASCII bytes, a strict host syntax. A <code>blob:</code> address (a file the page made, such as a statement) is allowed only by <code>CheckNavigationOrDownload</code>, in the navigation checks, when the site allows downloads and the origin it names passes <code>CheckNavigation</code>; <code>data:</code> addresses stay refused, and auto-fill, security keys and the other page checks never take a <code>blob:</code> address. Tested in <code>tests/policy_test.cpp</code>.</td>
 </tr>
 <tr>
 <td>Running an engine with known critical bugs</td>

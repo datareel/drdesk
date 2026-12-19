@@ -375,6 +375,18 @@ struct SBPOLICY_API Verdict
 SBPOLICY_API Verdict CheckNavigation(const SiteProfile &p, const std::string &url,
 				     bool main_frame);
 
+// CheckNavigation, plus blob: addresses for downloads. A site that
+// makes a file in the page (a statement built by the page's script)
+// saves it through a blob: address, "blob:https://host/<id>". The
+// browser only lets the page whose origin is named there make such an
+// address, so it is allowed when the site allows downloads and that
+// origin passes CheckNavigation (https, port 443, an allowed host).
+// data: addresses stay refused. Used by the navigation checks only:
+// auto-fill, security keys and the other page checks use
+// CheckNavigation.
+SBPOLICY_API Verdict CheckNavigationOrDownload(const SiteProfile &p, const std::string &url,
+					       bool main_frame);
+
 // True if host matches one of the rules ("bank.com", "*.bank.com")
 SBPOLICY_API bool HostMatches(const std::string &host,
 			      const std::vector<std::string> &rules);

@@ -327,6 +327,17 @@ Verdict CheckNavigation(const SiteProfile &p, const std::string &url, bool main_
   gxsURLInfo u;
   if(!gxsURL::Parse(url, u)) {
     v.reason = "the address could not be read";
+    // Name the kind of address (blob:, data:) so the log says what it was
+    size_t colon = url.find(':');
+    if(colon != std::string::npos && colon > 0 && colon <= 16) {
+      std::string scheme = url.substr(0, colon);
+      bool word = true;
+      for(char ch : scheme) {
+	if(!std::isalnum(static_cast<unsigned char>(ch)) && ch != '+' && ch != '-' && ch != '.')
+	  word = false;
+      }
+      if(word) v.reason += " (a " + scheme + ": address)";
+    }
     return v;
   }
   v.host = u.host;
@@ -357,6 +368,29 @@ Verdict CheckNavigation(const SiteProfile &p, const std::string &url, bool main_
     return v;
   }
   v.reason = h + " is not in this site's allowed hosts";
+  return v;
+}
+
+Verdict CheckNavigationOrDownload(const SiteProfile &p, const std::string &url, bool main_frame)
+{
+  const std::string blob = "blob:";
+  if(url.compare(0, blob.size(), blob) != 0) return CheckNavigation(p, url, main_frame);
+  std::string inner = url.substr(blob.size());
+  Verdict v = CheckNavigation(p, inner, main_frame);
+  if(!v.allowed) return v;
+  // Only "https://host[:443]/<id>": no query or fragment tricks
+  size_t path = inner.find('/', 8);
+  if(path == std::string::npos || path + 1 >= inner.size() ||
+     inner.find_first_of("?#/", path + 1) != std::string::npos) {
+    v.allowed = false;
+    v.reason = "the blob: address could not be read";
+    return v;
+  }
+  if(!p.allow_downloads) {
+    v.allowed = false;
+    v.reason = "downloads are turned off for this site (a blob: address)";
+    return v;
+  }
   return v;
 }
 

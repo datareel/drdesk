@@ -14,6 +14,12 @@ server before it was merged.
   Use requires written approval under the organization's AI usage
   policy, approved enterprise AI models and a person approving every
   step.
+- Secure Browser: a download that the page makes itself (a statement
+  saved through a `blob:` address, as Chase does) was refused with
+  "blocked (no host): the address could not be read" (12/19/2026). It
+  is now allowed when the site allows downloads and the `blob:` address
+  names the site's own https origin (an allowed host, port 443); `data:`
+  addresses stay refused. A refused address now says what kind it was.
 
 ## 2.0.0 (2026-12-11)
 
