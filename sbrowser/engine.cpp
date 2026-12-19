@@ -195,7 +195,7 @@ static gboolean on_decide_policy(WebKitWebView *, WebKitPolicyDecision *decision
     std::string url = uri ? uri : "";
     // Frames may also use the frame hosts; the main frame is checked
     // strictly by the wxWebView navigating handler and on commit
-    sbpolicy::Verdict v = sbpolicy::CheckNavigation(p, url, false);
+    sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(p, url, false);
     if(!v.allowed) {
       webkit_policy_decision_ignore(decision);
       wxString host = FromStd(v.host);
@@ -211,7 +211,7 @@ static gboolean on_decide_policy(WebKitWebView *, WebKitPolicyDecision *decision
     if(webkit_response_policy_decision_is_main_frame_main_resource(resp)) {
       WebKitURIResponse *r = webkit_response_policy_decision_get_response(resp);
       const char *uri = webkit_uri_response_get_uri(r);
-      sbpolicy::Verdict v = sbpolicy::CheckNavigation(p, uri ? uri : "", true);
+      sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(p, uri ? uri : "", true);
       if(!v.allowed) {
 	webkit_policy_decision_ignore(decision);
 	wxString host = FromStd(v.host);
@@ -1685,7 +1685,7 @@ void Harden(wxWebView *web, SiteFrame *frame)
     [frame](ICoreWebView2 *, ICoreWebView2NavigationStartingEventArgs *args) -> HRESULT {
       LPWSTR uri = nullptr;
       if(SUCCEEDED(args->get_Uri(&uri))) {
-	sbpolicy::Verdict v = sbpolicy::CheckNavigation(frame->Profile(), narrow(uri), false);
+	sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(frame->Profile(), narrow(uri), false);
 	CoTaskMemFree(uri);
 	if(!v.allowed) {
 	  args->put_Cancel(TRUE);
@@ -1700,7 +1700,7 @@ void Harden(wxWebView *web, SiteFrame *frame)
     [frame](ICoreWebView2 *, ICoreWebView2NavigationStartingEventArgs *args) -> HRESULT {
       LPWSTR uri = nullptr;
       if(SUCCEEDED(args->get_Uri(&uri))) {
-	sbpolicy::Verdict v = sbpolicy::CheckNavigation(frame->Profile(), narrow(uri), true);
+	sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(frame->Profile(), narrow(uri), true);
 	CoTaskMemFree(uri);
 	if(!v.allowed) {
 	  args->put_Cancel(TRUE);

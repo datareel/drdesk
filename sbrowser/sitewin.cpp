@@ -596,7 +596,7 @@ void SiteFrame::OnNavigating(wxWebViewEvent &event)
   // document from any host but the site's own when its response comes
   bool main = false;
 #endif
-  sbpolicy::Verdict v = sbpolicy::CheckNavigation(site, ToStd(url), main);
+  sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(site, ToStd(url), main);
   if(!v.allowed) {
     event.Veto();
     Blocked(FromStd(v.reason), FromStd(v.host));
@@ -607,7 +607,7 @@ void SiteFrame::OnNewWindow(wxWebViewEvent &event)
 {
   // Never a second window: allowed popups open here
   wxString url = event.GetURL();
-  sbpolicy::Verdict v = sbpolicy::CheckNavigation(site, ToStd(url), true);
+  sbpolicy::Verdict v = sbpolicy::CheckNavigationOrDownload(site, ToStd(url), true);
   if(!site.allow_popups) {
     Blocked("pop-up windows are turned off for this site", FromStd(v.host));
     return;
